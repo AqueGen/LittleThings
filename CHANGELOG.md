@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.2](https://github.com/AqueGen/LittleThings/compare/v0.23.1...v0.23.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **toc:** support 12.1.7 (interface 120107) ([#76](https://github.com/AqueGen/LittleThings/issues/76)) ([025fe7f](https://github.com/AqueGen/LittleThings/commit/025fe7f4ed14e40da0997b4c2f4488dfe09d38ed))
+
 ## [0.23.1](https://github.com/AqueGen/LittleThings/compare/v0.23.0...v0.23.1) (2026-11-04)
 
 
