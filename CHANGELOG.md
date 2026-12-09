@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.3](https://github.com/AqueGen/LittleThings/compare/v0.23.2...v0.23.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* remember shown modules so New in LittleThings never repeats ([#75](https://github.com/AqueGen/LittleThings/issues/75)) ([c59749c](https://github.com/AqueGen/LittleThings/commit/c59749cbd098d0995eed69423e9962caa3fb7ab7))
+
 ## [0.23.2](https://github.com/AqueGen/LittleThings/compare/v0.23.1...v0.23.2) (2026-12-02)
 
 
