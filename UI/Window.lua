@@ -189,6 +189,7 @@ local function PaneFor(preview)
     return panes[preview]
 end
 
+-- True when the preview has moved between the side and the band on top
 local function Layout()
     local preview = PreviewFor(current)
     for owner, pane in pairs(panes) do
@@ -217,6 +218,9 @@ local function Layout()
         pane:SetHeight(BAND_H)
     end
     pane:Show()
+    local was = pane.band
+    pane.band = slots.mode == "band"
+    return was ~= pane.band
 end
 
 local function RefreshPreview()
@@ -322,7 +326,7 @@ local function Build()
         if current and pages[current] then pages[current]:Refresh() end
     end)
     frame:HookScript("OnSizeChanged", function()
-        if current then Layout() end
+        if current and Layout() then RefreshPreview() end
     end)
 
     local grip = CreateFrame("Button", nil, frame)

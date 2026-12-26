@@ -57,6 +57,7 @@ describe("settings pages of modules that are off", function()
       assert.is_nil(addon.db.window)
       if not profile.gearCompareSteps then assert.is_nil(addon.db.gearCompareSteps) end
       assert.same({}, addon.popups)
+      assert.same({}, addon.cvars)
     end)
   end
 end)

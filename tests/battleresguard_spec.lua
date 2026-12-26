@@ -111,6 +111,16 @@ describe("Battle res guard", function()
     assert.is_true(box():IsShown())
   end)
 
+  it("still opens for a cast that starts right after Wait for res", function()
+    tick()
+    clickRelease()
+    click("Wait for res")
+    game.incoming = true
+    tick()
+    assert.is_true(box():IsShown())
+    assert.equals("You are being resurrected", title())
+  end)
+
   it("keeps the player's own box through a cast, while a battle res is left", function()
     tick()
     clickRelease()

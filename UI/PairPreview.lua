@@ -4,7 +4,6 @@ local addonName, ns = ...
 -- A preview of two still samples: side by side in the band on top, one under the other beside the column.
 -- spec: key, columnMin, caption, off, build(host) returning both samples, paint(first, second)
 local GAP = 16
-local BAND_FROM = 400
 
 function ns.PairPreview(spec)
     local Preview = { columnMin = spec.columnMin }
@@ -24,7 +23,7 @@ function ns.PairPreview(spec)
         local w, h
         first:ClearAllPoints()
         second:ClearAllPoints()
-        if pane:GetWidth() > BAND_FROM then
+        if pane.band then
             w, h = w1 + GAP + w2, math.max(h1, h2)
             first:SetPoint("LEFT", host, "LEFT", 0, 0)
             second:SetPoint("RIGHT", host, "RIGHT", 0, 0)

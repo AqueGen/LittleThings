@@ -85,6 +85,34 @@ describe("page previews", function()
     for _, caption in ipairs(captions) do assert.is_true(#caption <= 46, caption) end
   end)
 
+  local function resize(width)
+    for _, frame in ipairs(addon.frames.all) do
+      if frame.name == "LittleThingsSettings" then
+        frame:SetSize(width, 560)
+        frame.scripts.OnSizeChanged(frame, width, 560)
+      end
+    end
+  end
+
+  for _, key in ipairs({ "bagGear", "groupFinder", "battleResGuard", "characterPanel" }) do
+    it("of " .. key .. " takes its other arrangement as soon as the window crosses the switch point", function()
+      local fresh = {}
+      for _, width in ipairs({ 933, 934 }) do
+        load({ [key] = true, window = { width = width, height = 560 } })
+        local pane = stageOf(key)
+        fresh[width] = { pane.fitting.w, pane.fitting.h }
+        addon.unload()
+      end
+      assert.are_not.same(fresh[933], fresh[934])
+      load({ [key] = true, window = { width = 1000, height = 560 } })
+      local pane = stageOf(key)
+      for _, width in ipairs({ 933, 934, 933 }) do
+        resize(width)
+        assert.same(fresh[width], { pane.fitting.w, pane.fitting.h })
+      end
+    end)
+  end
+
   it("leave room around the sample, and no empty line while the module is on", function()
     load({ bagGear = true })
     local pane = stageOf("bagGear")

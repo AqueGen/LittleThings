@@ -137,7 +137,7 @@ local function Tick()
 end
 
 local function Dismiss()
-    opened, dismissed = false, true
+    opened, dismissed = false, Incoming()
     box:Hide()
 end
 

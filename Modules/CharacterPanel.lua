@@ -194,7 +194,7 @@ CharacterPanel.Preview = Preview
 local CAPTION = "Preview: the bars on the character panel"
 local OFF = "The character panel bars are off. Turn them on above to use them in game."
 local SHEET_W, SHEET_H = 338, 424
-local BAND_FROM, SLICE = 400, 36
+local SLICE = 36
 
 local pane, host, sheet
 local previewBars = {}
@@ -257,7 +257,7 @@ function Preview.Refresh()
         maxX, maxY = math.max(maxX, right), math.max(maxY, top)
     end
     local place, y
-    minY, maxY, place, y = Slice(minY, maxY, h, pane:GetWidth() > BAND_FROM)
+    minY, maxY, place, y = Slice(minY, maxY, h, pane.band)
     sheet.name:ClearAllPoints()
     sheet.name:SetPoint(place, sheet, place, 0, y)
     sheet:ClearAllPoints()

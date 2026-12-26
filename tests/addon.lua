@@ -58,19 +58,19 @@ local NAMESPACES = {
   C_CVar = {
     GetCVar = function() return "0" end,
     GetCVarBool = function() return false end,
-    SetCVar = function() error("a page wrote a console variable") end,
   },
 }
 
 -- Loads every file of the TOC over a stubbed game and logs in with the given saved variables
 function Addon.load(db, charDb, globals)
-  local state = { combat = false, popups = {}, timers = {}, errors = {} }
+  local state = { combat = false, popups = {}, timers = {}, errors = {}, cvars = {} }
   local frames = Frames.tracker()
   local env = {}
   for k, v in pairs(real) do env[k] = v end
   for name, namespace in pairs(NAMESPACES) do
     env[name] = setmetatable(copy(namespace), { __index = function() return function() end end })
   end
+  env.C_CVar.SetCVar = function(...) state.cvars[#state.cvars + 1] = { ... } end
   env.LibStub = false
   local number = 0
   env.Enum = setmetatable({}, { __index = function(enums, name)
