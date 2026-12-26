@@ -1,0 +1,124 @@
+-- Copyright (c) 2026 AqueGen. All rights reserved. See LICENSE.
+local Addon = dofile("tests/addon.lua")
+
+local MENU, PAD, BAR, BOX = 150, 8, 22, 24
+
+describe("page previews", function()
+  local addon, window, pages
+
+  local function load(db)
+    db.groupFinder = db.groupFinder or false
+    addon = Addon.load(db, {})
+    pages = {}
+    local new = addon.ns.Widgets.NewPage
+    addon.ns.Widgets.NewPage = function(...)
+      local page = new(...)
+      pages[#pages + 1] = page
+      return page
+    end
+  end
+  after_each(function() addon.unload() end)
+
+  local function previewOf(key)
+    for _, module in ipairs(addon.ns.ModulesFor(key)) do
+      if module.Preview then return module.Preview end
+    end
+  end
+
+  local function under(frame, root)
+    while frame do
+      if frame == root then return true end
+      frame = frame.parentFrame
+    end
+    return false
+  end
+
+  local function stageOf(key)
+    local pane, UI = nil, LibStub("LibVelvet-1.0")
+    local real = UI.PreviewPane
+    UI.PreviewPane = function(...) pane = real(...) return pane end
+    addon.ns.Window.Show(key)
+    UI.PreviewPane = real
+    return pane
+  end
+
+  it("leave room for the widest row of the page at every window width", function()
+    load({})
+    local layout = LibStub("LibVelvet-1.0").PreviewLayout
+    local seen = 0
+    for _, row in ipairs(addon.ns.MODULES) do
+      local preview = not row.parent and previewOf(row.key)
+      if preview then
+        seen = seen + 1
+        local count = #pages
+        addon.ns.Window.Show(row.key)
+        assert.equals(count + 1, #pages)
+        for _, width in ipairs({ 790, 1000, 1043, 1044, 1200 }) do
+          local column = layout(width - MENU - 2 * PAD - BAR, preview.columnMin, 260, 380).columnW
+          local room = column - BOX
+          for _, group in ipairs(pages[#pages].groups) do group.frame:SetWidth(column - PAD) end
+          pages[#pages]:Refresh()
+          for _, group in ipairs(pages[#pages].groups) do
+            for _, item in ipairs(group.items) do
+              assert.is_true(item.frame:GetWidth() <= room,
+                row.key .. " at " .. width .. ": a row of " .. item.frame:GetWidth() .. " in " .. room)
+            end
+          end
+        end
+      end
+    end
+    assert.is_true(seen >= 10)
+  end)
+
+  for _, key in ipairs({ "partyCalls", "bagGear", "groupFinder", "battleResGuard" }) do
+    it("of " .. key .. " is a still picture and says when the module is off", function()
+      load({ [key] = false })
+      local pane = stageOf(key)
+      assert.same({}, addon.errors)
+      assert.is_true(pane.offLine:IsShown())
+      local found = 0
+      for _, frame in ipairs(addon.frames.all) do
+        if frame ~= pane.stage and under(frame, pane.stage) then
+          found = found + 1
+          assert.is_nil(next(frame.scripts))
+          assert.is_nil(frame.events)
+          if frame.kind == "Button" then assert.is_false(frame.mouse) end
+        end
+      end
+      assert.is_true(found > 4)
+    end)
+  end
+
+  local function texts(root)
+    local found = {}
+    for _, frame in ipairs(addon.frames.all) do
+      if frame.kind == "FontString" and frame.text and frame:IsVisible() and under(frame, root) then found[frame.text] = true end
+    end
+    return found
+  end
+
+  it("of Party calls follows the calls that are switched on", function()
+    load({ partyCalls = true })
+    local pane = stageOf("partyCalls")
+    assert.is_true(texts(pane.stage).Wipe)
+    addon.db.partyCallOptions.calls.wipe.enabled = false
+    addon.ns.PartyCalls.Refresh()
+    assert.is_nil(texts(pane.stage).Wipe)
+    assert.is_true(texts(pane.stage).BRB)
+    for _, call in pairs(addon.db.partyCallOptions.calls) do call.enabled = false end
+    addon.ns.PartyCalls.Refresh()
+    assert.is_nil(next(texts(pane.stage)))
+    assert.equals("Preview: no call is switched on", pane.caption:GetText())
+  end)
+
+  it("of Gear in bags dims the mark of a tool that is off", function()
+    load({ bagGear = true, lowLevelGear = true, warbandGear = false })
+    stageOf("bagGear")
+    local alpha = {}
+    for _, frame in ipairs(addon.frames.all) do
+      if frame.atlas == "common-icon-redx" or frame.atlas == "warbands-icon" then alpha[frame.atlas] = frame.alpha end
+    end
+    assert.equals(1, alpha["common-icon-redx"])
+    assert.is_true(alpha["warbands-icon"] < 1)
+  end)
+end)

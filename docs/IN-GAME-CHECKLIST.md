@@ -89,6 +89,7 @@ Needs two Edit Mode layouts whose damage meter sits in a different place, and wh
 - [ ] Enter combat with the window open: module switches, the Blizzard meter switch, Graphics buttons, Collect garbage and the size / match controls of the meter windows go grey; everything else still works; after combat they come back. Open the window in combat with /lt: it opens.
 - [ ] Open a drop-down near the bottom edge of the screen: the list opens above it. Escape closes the list and not the window. Entering combat closes an open list. A list next to a scrolled page closes when the page scrolls.
 - [ ] Better or worse gear at the default window size: every stat row ends inside its box, with the x button in full. Drag the window to 1043 wide: the preview is above the settings; at 1044 it is beside them.
+- [ ] Party calls, Gear in bags, Group finder and Battle res guard have a preview, beside the settings in a wide window and above them in a narrow one. It takes no click. With the module off it is dimmed and a line says so. The Party calls preview follows every option on the page; in Gear in bags and Group finder the picture of a tool that is off is dimmed.
 - [ ] Better or worse gear, another specialization's tab, change one row, /reload: the change is there, the other tabs are as before.
 - [ ] No new BugSack errors from any of the above, including opening each page once.
 - [ ] Performance page, Show addon CPU: the addon CPU window opens in front of the settings window; clicking either brings it forward.
@@ -239,9 +240,12 @@ Switch on Battle res guard (Combat). It is off by default. Its page has an Ask b
 - [ ] In a key with a battle res charge left and a druid, death knight, warlock or paladin alive, die: the Release button gets a gold frame. A click on it opens the window above the death popup with "Battle res available: N" and "Can res: Name"; Blizzard's popup does not release.
 - [ ] Release anyway releases and the window and frame go. Wait for res closes the window, you stay dead, and the frame stays on Release.
 - [ ] Get battle ressed while the window is open: the window and frame go with the death popup.
+- [ ] Out of combat, dead, a second character starts a resurrection on you: the window opens by itself with "You are being resurrected" and "Do not release", and the Release button gets the gold frame. The cast is cancelled: both go. A second cast: the window opens again.
+- [ ] Wait for res during the cast closes the window; a click on Release opens it again. The cast ends: Blizzard's accept window shows and ours is gone. Decline: plain Release, no window until the next cast. Accept: nothing of ours stays on the screen.
+- [ ] The same with the switch for your current role off: no window, no frame.
 - [ ] Switch off the role of your current spec, die: plain Release, no frame.
 - [ ] No battle res class alive in the group (or the only one offline), die: plain Release, no frame. The caster dies while you are dead: the frame goes within a moment.
-- [ ] Open world or a dungeon outside a key, die: plain Release, no frame.
+- [ ] Open world or a dungeon outside a key, die with nobody resurrecting you: plain Release, no frame.
 - [ ] On a raid boss while the encounter suppresses release: no frame while Release is greyed.
 - [ ] Dead in a key, run `/run local c=C_Spell.GetSpellCharges(20484) print(c and c.currentCharges, c and issecretvalue(c.currentCharges))` and note whether the count is secret; the window's number matches the game's charge count.
 - [ ] Switch the module off while dead: the frame and window go at once and Release works.

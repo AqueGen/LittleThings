@@ -57,6 +57,7 @@ local function VisibleIds()
 end
 
 function PartyCalls.Refresh()
+    ns.PartyCallPreview.Refresh()
     if not Panel.panel then
         return
     end
@@ -364,4 +365,7 @@ function PartyCalls.Pages(page)
 end
 
 PartyCalls.key = "partyCalls"
+PartyCalls.options = options
+PartyCalls.Preview = ns.PartyCallPreview
+ns.PartyCalls = PartyCalls
 ns.RegisterModule("PartyCalls", PartyCalls)

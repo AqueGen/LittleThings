@@ -1,5 +1,6 @@
 -- Copyright (c) 2026 AqueGen. All rights reserved. See LICENSE.
 local Addon = dofile("tests/addon.lua")
+local Frames = dofile("tests/frames.lua")
 
 local function allOff(db)
   for _, key in ipairs({ "damageMeter", "characterPanel", "groupFinder", "journalLoot", "performance", "groupLeader", "saveIndicator",
@@ -242,5 +243,31 @@ describe("the menu", function()
       "Combat: Damage meter", "Character and loot: Character panel", "Character and loot: Equipment set slots",
       "Character and loot: Journal loot", "Character and loot: Better or worse gear", "Character and loot: Do not forget",
       "Character and loot: Gear in bags", "System: Performance" }, list)
+  end)
+end)
+
+describe("the signature", function()
+  local addon
+
+  before_each(function() addon = Addon.load({ groupFinder = false }, {}) end)
+  after_each(function() addon.unload() end)
+
+  it("stays in the bottom left corner, under the last menu entry in the smallest window", function()
+    addon.ns.Window.Show()
+    local signature
+    for _, f in ipairs(addon.frames.find("FontString")) do
+      if type(f.text) == "string" and f.text:find("in Ukraine") then signature = f end
+    end
+    local place = Frames.point(signature, "BOTTOMLEFT")
+    assert.equals(signature.parentFrame, place[2])
+    assert.is_not_nil(Frames.point(signature.parentFrame, "BOTTOMLEFT"))
+    local lowest = 0
+    for _, f in ipairs(addon.frames.find("Button")) do
+      local top = f.parentFrame == signature.parentFrame and Frames.point(f, "TOPLEFT")
+      if top then lowest = math.max(lowest, f:GetHeight() - top[5]) end
+    end
+    local TITLE_H, MIN_H, LINE = 28, 560, 14
+    assert.is_true(lowest > 0)
+    assert.is_true(lowest <= MIN_H - TITLE_H - place[5] - LINE)
   end)
 end)

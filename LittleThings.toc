@@ -24,6 +24,7 @@ UI/WhatsNew.lua
 Modules/PanelDock.lua
 Modules/PanelMove.lua
 UI/NoticePanel.lua
+UI/PairPreview.lua
 Modules/DamageMeter/Windows.lua
 Modules/DamageMeter/Format.lua
 Modules/DamageMeter/Snap.lua
@@ -63,6 +64,7 @@ Modules/SignUpRoles.lua
 Modules/JoinedGroup/JoinedGroupRules.lua
 Modules/JoinedGroup/JoinedGroupCard.lua
 Modules/JoinedGroup/JoinedGroup.lua
+Modules/JoinedGroup/FinderPreview.lua
 Modules/RaidMarkers/MarkerRules.lua
 Modules/RaidMarkers/Panel.lua
 Modules/RaidMarkers/Markers.lua
@@ -85,6 +87,7 @@ Modules/Reminders/Reminders.lua
 Modules/LowLevelGear/LowLevelGearRules.lua
 Modules/LowLevelGear/LowLevelGear.lua
 Modules/WarbandGear.lua
+Modules/BagGearPreview.lua
 Modules/SaveIndicator/SaveRules.lua
 Modules/SaveIndicator/SaveData.lua
 Modules/SaveIndicator/Center.lua
@@ -95,4 +98,5 @@ Modules/GroupChat/ChatRules.lua
 Modules/GroupChat/GroupChat.lua
 Modules/PartyCalls/CallRules.lua
 Modules/PartyCalls/CallPanel.lua
+Modules/PartyCalls/CallPreview.lua
 Modules/PartyCalls/PartyCalls.lua

@@ -38,5 +38,7 @@ function WarbandGear.OnSwitch(enabled)
     end
 end
 
+ns.WarbandGear = WarbandGear
 WarbandGear.key = "warbandGear"
+WarbandGear.mark = mark
 ns.RegisterModule("WarbandGear", WarbandGear)

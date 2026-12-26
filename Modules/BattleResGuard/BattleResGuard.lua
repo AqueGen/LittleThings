@@ -226,5 +226,23 @@ function BattleResGuard.Pages(page)
     group:Check(RoleOption("DAMAGER", "Damage dealer", "Ask first while you deal damage", "Release asks first while your current specialization deals damage."))
 end
 
+local function Sample(host, say, ...)
+    local sample = NewBox(host)
+    sample.release:EnableMouse(false)
+    sample.wait:EnableMouse(false)
+    say(sample, ...)
+    return sample
+end
+
+BattleResGuard.Preview = ns.PairPreview({
+    key = "battleResGuard",
+    columnMin = 476,
+    caption = "Preview: after a click on Release, and while somebody resurrects you",
+    off = "The battle res guard is off. Turn it on above to use it in game.",
+    build = function(host)
+        return Sample(host, SayAvailable, 1, { "Bark", "Doom" }), Sample(host, SayIncoming)
+    end,
+})
+
 BattleResGuard.key = "battleResGuard"
 ns.RegisterModule("BattleResGuard", BattleResGuard)
