@@ -5,7 +5,7 @@ local BagMarks = {}
 
 local MARKER_SIZE = 14
 local REFRESH_DELAY = 0.5
-local LIFTED_SIZE, LIFTED_GAP = 9, 3
+local LIFTED_SIZE, LIFTED_GAP = 10, 1
 
 local marks = {}
 local cornersRegistered = {}
