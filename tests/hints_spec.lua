@@ -54,17 +54,11 @@ describe("option hints", function()
         assert.is_not_nil(frames.text("10 s"))
     end)
 
-    it("puts the hint under the control on a page with a preview", function()
-        page.hintsBelow = true
+    it("puts the hint under the name", function()
         check({ label = "Option", hint = "What it does" })
         page:Refresh()
-        assert.equals("TOPLEFT", frames.text("What it does").points[1][1])
-    end)
-
-    it("puts the hint right of the control otherwise", function()
-        check({ label = "Option", hint = "What it does" })
-        page:Refresh()
-        assert.equals("LEFT", frames.text("What it does").points[1][1])
+        local anchor = frames.text("What it does").points[1]
+        assert.same({ "TOPLEFT", "BOTTOMLEFT", 26 }, { anchor[1], anchor[3], anchor[4] })
     end)
 end)
 

@@ -15,13 +15,13 @@ local function load(path, ns)
 end
 
 describe("option tables read before any settings page exists", function()
-  it("JournalLoot fills its defaults and resets an unknown position", function()
+  it("JournalLoot fills its defaults and leaves an unknown position as saved", function()
     local ns = newNs()
     ns.IconButtons = { ROLE_ATLAS = {}, SIZE = 24 }
     ns.db.journalLootOptions = { corner = "gone" }
     load("Modules/JournalLoot/JournalLoot.lua", ns)
     local options = ns.modules.JournalLoot.Options()
-    assert.equals("bottomright", options.corner)
+    assert.equals("gone", options.corner)
     assert.equals(16, options.size)
     assert.equals(24, options.lootSpecSize)
   end)

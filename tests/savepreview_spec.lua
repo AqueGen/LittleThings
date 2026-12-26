@@ -71,6 +71,12 @@ describe("save indicator preview", function()
             db = {},
             IsOn = function() return on end,
             RegisterModule = function() end,
+            PageTable = function(_, field, repair)
+                return setmetatable({}, { __index = function(_, key)
+                    ns.db[field] = ns.db[field] or repair({})
+                    return ns.db[field][key]
+                end })
+            end,
             ApplyDefaults = function(target, defaults)
                 for k, v in pairs(defaults) do
                     if target[k] == nil then target[k] = v end
@@ -109,8 +115,8 @@ describe("save indicator preview", function()
         assert.is_truthy(byLabel["Fade until mouse-over"])
         assert.is_truthy(byLabel["Opacity when faded"])
         assert.is_nil(byLabel["Move panels"])
-        assert.is_false(ns.db.saveIndicatorRow.fade)
-        assert.equals(0, ns.db.saveIndicatorRow.fadeAlpha)
+        assert.is_false(byLabel["Fade until mouse-over"].get())
+        assert.equals(0, byLabel["Opacity when faded"].get())
     end)
 
     it("shows the sample row in Move panels mode and lets it drag only then", function()

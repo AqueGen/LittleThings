@@ -23,14 +23,14 @@ describe("settings window preview zone", function()
             for _, item in ipairs(list) do if item == value then return true end end
             return false
         end
-        _G.CreateFrame = function(_, name, parent, template)
+        _G.CreateFrame = function(kind, name, parent)
             local f = newFrame(parent)
             created[#created + 1] = f
             if name == "LittleThingsSettings" then
                 settings = f
                 f.scripts.OnSizeChanged = function() f.backdropResized = true end
             end
-            if template == "UIPanelScrollFrameTemplate" then scroll = f end
+            if kind == "ScrollFrame" then scroll = f end
             return f
         end
         Frames.loadVelvet()
@@ -142,7 +142,7 @@ describe("settings window preview zone", function()
         ns.Window.Show("raidMarkers")
         ns.Window.Show("groupChat")
         assert.is_false(pane.shown)
-        assert.same({ "BOTTOMRIGHT", settings, "BOTTOMRIGHT", -30, 20 }, point(scroll, "BOTTOMRIGHT"))
+        assert.same({ "BOTTOMRIGHT", settings, "BOTTOMRIGHT", -22, 20 }, point(scroll, "BOTTOMRIGHT"))
     end)
 
     it("moves the pane to a band above the column in a narrow window", function()

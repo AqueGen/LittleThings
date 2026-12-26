@@ -156,7 +156,7 @@ local function InitializeDb()
     if ns.db.specRowLayout and not ns.db.specBar then
         ns.db.specBar = ns.db.specRowLayout
     end
-    ns.db.specRowLayout = nil
+    if ns.IsOn("characterPanel") then ns.db.specRowLayout = nil end
 
     for _, bar in ipairs(BARS) do
         ns.db[bar.key] = ns.db[bar.key] or {}

@@ -9,7 +9,7 @@ local T = Widgets.THEME
 local BestGear = {}
 
 local W, MAX_H, TITLE_H, PAD, ROW_H, ICON = 600, 560, 28, 12, 38, 30
-local BAR_W, TEXT_X = 20, 190
+local BAR_W, TEXT_X = 14, 190
 local REFRESH_DELAY = 0.3
 local PLACE = { bags = "in bags", bank = "in bank", warband = "in Warband bank" }
 
@@ -227,9 +227,7 @@ local function Paint(plan, message)
     end
     host:SetHeight(math.max(y, 1))
     frame:SetHeight(math.min(TITLE_H + 2 * PAD + y, MAX_H))
-    local scrolls = TITLE_H + 2 * PAD + y > MAX_H
-    local right = scrolls and PAD + BAR_W or PAD
-    if scroll.ScrollBar then scroll.ScrollBar:SetShown(scrolls) end
+    local right = TITLE_H + 2 * PAD + y > MAX_H and PAD + BAR_W or PAD
     scroll:SetPoint("BOTTOMRIGHT", -right, PAD)
     host:SetWidth(W - PAD - right)
 end
@@ -278,7 +276,7 @@ local function Build()
     close:SetPoint("TOPRIGHT", -3, -3)
     close:SetScript("OnClick", function() frame:Hide() end)
 
-    scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    scroll = LibStub("LibVelvet-1.0").ScrollFrame(frame)
     scroll:SetPoint("TOPLEFT", PAD, -(TITLE_H + PAD / 2))
     host = CreateFrame("Frame", nil, scroll)
     host:SetHeight(1)

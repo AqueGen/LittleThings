@@ -51,6 +51,33 @@ describe("gear compare rows", function()
     assert.is_nil(frames.text("3rd"))
   end)
 
+  it("changes nothing and greys every control while the page is locked", function()
+    local before = #steps
+    page.groups[1].enabled = function() return false end
+    page:Refresh()
+    for _, kind in ipairs({ "EditBox", "CheckButton", "Button" }) do
+      for _, control in ipairs(frames.find(kind)) do
+        assert.is_false(control.enabled, kind)
+        if control:GetScript("OnEnterPressed") then
+          control.text = "50"
+          control:GetScript("OnEnterPressed")(control)
+        elseif control:GetScript("OnClick") and not control.options then
+          control:GetScript("OnClick")(control)
+        end
+      end
+    end
+    assert.same({ 0, before, 22 }, { changes, #steps, steps[1].goal })
+  end)
+
+  it("picks a stat from the list", function()
+    local drop
+    for _, button in ipairs(frames.find("Button")) do drop = drop or button.onSelect and button end
+    assert.equals("Haste", drop.label.text)
+    drop.onSelect("mastery")
+    assert.equals("mastery", steps[1].stat)
+    assert.equals("Mastery", drop.label.text)
+  end)
+
   it("saves the field being typed in to the old tab before another one opens", function()
     local orders, tab = { a = steps, b = { { stat = "mastery" }, { stat = "crit" } } }, "a"
     page:Group("Tabs"):Tabs({ width = 200, options = { { value = "a", text = "A" }, { value = "b", text = "B" } },

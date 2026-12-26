@@ -32,9 +32,6 @@ local function Options()
         ns.ApplyDefaults(ns.db.journalLootOptions, JournalLoot.defaults)
         options = ns.db.journalLootOptions
     end
-    if not CORNERS[options.corner] then
-        options.corner = JournalLoot.defaults.corner
-    end
     return options
 end
 
@@ -120,7 +117,7 @@ local function SetEntry(texture, entry)
 end
 
 local function Corner()
-    return CORNERS[Options().corner]
+    return CORNERS[Options().corner] or CORNERS[JournalLoot.defaults.corner]
 end
 
 local ARMOR_GAP = 3

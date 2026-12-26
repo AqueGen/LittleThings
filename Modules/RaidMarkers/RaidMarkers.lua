@@ -237,7 +237,7 @@ function RaidMarkers.Pages(page)
     local helpers = page:Group("Tank extras")
     helpers:Check(Option("healerMana", { label = "Healer mana bar", combatLocked = true,
         hint = "Healer mana bar under the group buttons", tooltip = "A bar under the group buttons with your party healer's mana. Party only." }, Shared.Layout))
-    helpers:Dropdown(Option("manaText", { label = "Mana bar text", combatLocked = true,
+    helpers:Dropdown(Option("manaText", { label = "Mana bar text", unknown = "No text", combatLocked = true,
         options = { { text = "None", value = "none" }, { text = "Percent", value = "percent" },
             { text = "Value", value = "value" }, { text = "Both", value = "both" } },
         enabled = function() return ns.db.raidMarkerPanel.healerMana end,
@@ -251,7 +251,7 @@ function RaidMarkers.Pages(page)
     end
     local placement = page:Group("World marker order")
     for i, label in ipairs(ORDINALS) do
-        placement:Dropdown({ label = label, options = options, default = i, combatLocked = true,
+        placement:Dropdown({ label = label, options = options, unknown = "Unknown marker, step skipped", combatLocked = true,
             hint = "World marker placed at this step", tooltip = "World marker placed at this step by the placement mode and the next world marker key. None skips the step.",
             get = function() return ns.db.raidMarkerPanel.order[i] end,
             set = function(value)

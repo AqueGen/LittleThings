@@ -85,6 +85,23 @@ function ns.IsOn(key)
     return ns.db[key] == true and (parent == nil or ns.db[parent] == true)
 end
 
+-- A saved table as its settings page sees it. While the module is off the page reads a repaired copy, so opening it changes nothing saved.
+function ns.PageTable(key, field, repair)
+    local copy
+    local function Current()
+        if ns.IsOn(key) then
+            copy = nil
+            return ns.db[field]
+        end
+        copy = copy or repair(CopyTable(ns.db[field] or {}))
+        return copy
+    end
+    return setmetatable({}, {
+        __index = function(_, name) return Current()[name] end,
+        __newindex = function(_, name, value) Current()[name] = value end,
+    })
+end
+
 local modules = {}
 local moduleOrder = {}
 

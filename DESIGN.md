@@ -8,13 +8,14 @@ Colors, borders and spacing come from the LibVelvet-1.0 copy in `Libs/` (`Tokens
 
 ## Settings page
 
-- A menu on the left, one page per module, menu entries grouped as in `ns.MODULES`. A heading is text and never a button; modules without settings of their own share the last entry of their group, "Frames and chat". A module that is off is grey in the menu and its page shows only its switch.
-- A page is built only from `UI/Widgets.lua` groups: Check, Dropdown, Slider, Input, Button, Note. A new control is added there, not inside a module.
+- A menu on the left, one page per module, menu entries grouped as in `ns.MODULES`. A heading is text and never a button; modules without settings of their own share the last entry of their group, "Frames and chat". The switch at the top of a page is called "Enable", the box carries the module's name; tools that share a page keep their own names. A module that is off is grey in the menu, and its page shows every setting with its saved value, grey and locked. Only the switch itself, the specialization tabs and the choice of a list row stay live.
+- Locked means that nothing is written. Every control asks `Group:Locked` before a write, an action or a reload prompt. Opening a page never changes a saved value: a page that needs repaired data reads it through `ns.PageTable`.
+- A page is built only from `UI/Widgets.lua` groups: Check, Dropdown (LibVelvet), Slider, Input, Button, Note. A new control is added there, not inside a module.
 - One group per question the player has ("Where it shows", "How it counts"). The option used most stands first.
 - Labels start at the left edge, controls at 170, control width 220. A row with several fields (`GearCompareRows`) keeps its first control at 170 and stays under 554 px, the room in the narrowest window. A value the addon works out itself stands in the empty field in `muted`.
 - Settings kept once per specialization stand under a `Tabs` row (LibVelvet segments, icon and name, 548 px wide like the rows below, "(now)" on the one in use), with a note under it that says whose settings are shown.
 - A warning the player must read before using a page stands first in its group in `gold`.
-- The key fact stands in a visible hint line under the control in `muted`. The tooltip only adds detail.
+- The key fact stands in a visible hint line in `muted`, always under the name and never beside the control. The tooltip only adds detail.
 - Copy is short and plain: what the player sees, no internal terms.
 
 ## Preview

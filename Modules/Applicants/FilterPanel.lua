@@ -264,7 +264,6 @@ local function Position()
     ns.db.applicantPanel = ns.db.applicantPanel or {}
     local position = ns.db.applicantPanel
     ns.ApplyDefaults(position, POSITION_DEFAULTS)
-    if not SIDES[position.side] then position.side = POSITION_DEFAULTS.side end
     return position
 end
 

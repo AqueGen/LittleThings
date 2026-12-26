@@ -1450,7 +1450,7 @@ describe("RaidMarkers", function()
       for i, label in ipairs(ORDINALS) do
         local spec = assert(byLabel[label], label)
         assert.is_true(spec.combatLocked)
-        assert.equals(i, spec.default)
+        assert.equals("Unknown marker, step skipped", spec.unknown)
         assert.equals(i, spec.get())
         assert.equals(9, #spec.options)
         assert.same({ text = "None", value = 0 }, spec.options[1])

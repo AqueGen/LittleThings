@@ -14,7 +14,7 @@ local DEFAULT_W, DEFAULT_H = 1000, 560
 -- whole side menu above the footer
 local MIN_W, MIN_H = 790, 560
 local TITLE_H, MENU_W, ENTRY_H, HEADER_H, GAP, PAD = 28, 150, 20, 18, 4, 8
-local SCROLLBAR, BOTTOM = 30, PAD + 12
+local SCROLLBAR, BOTTOM = 14 + PAD, PAD + 12
 local ZONE_MIN, ZONE_MAX, BAND_H = 260, 380, 150
 local WINDOWS_KEY = "damageMeterWindows"
 local EXTRAS = { { key = WINDOWS_KEY, label = "Meter windows", after = "damageMeter" } }
@@ -60,9 +60,10 @@ local function SharedEntry(key)
     end
 end
 
-local function SwitchSpec(row)
+local function SwitchSpec(row, label)
     return {
-        label = row.label,
+        label = label or row.label,
+        name = row.label,
         tooltip = row.tooltip,
         hint = row.hint,
         reload = not row.live,
@@ -91,10 +92,9 @@ end
 
 local function BuildModulePage(page, row)
     local head = page:Group(row.label)
-    head:Check(SwitchSpec(row))
+    head:Check(SwitchSpec(row, "Enable"))
 
-    page.hintsBelow = PreviewFor(row.key) ~= nil
-    page.visible = function() return ns.IsOn(row.key) end
+    page.enabled = function() return ns.IsOn(row.key) end
 
     local section, group
     for _, child in ipairs(ns.MODULES) do
@@ -260,7 +260,7 @@ local function Build()
     frame:SetResizeBounds(MIN_W, MIN_H)
     frame:EnableMouse(true)
 
-    local saved = Saved()
+    local saved = ns.db.window or {}
     frame:SetSize(Rules.Size(saved.width, saved.height, MIN_W, MIN_H, DEFAULT_W, DEFAULT_H))
     if saved.point then
         frame:SetPoint(saved.point, UIParent, saved.relativePoint, saved.x, saved.y)
@@ -309,7 +309,7 @@ local function Build()
     signature:SetPoint("BOTTOMLEFT", menu, "BOTTOMLEFT", PAD, PAD)
     signature:SetText("|cFF0057B7Made|r |cFFFFD700in Ukraine|r")
 
-    scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    scroll = UI.ScrollFrame(frame)
     host = CreateFrame("Frame", nil, scroll)
     host:SetSize(1, 1)
     scroll:SetScrollChild(host)

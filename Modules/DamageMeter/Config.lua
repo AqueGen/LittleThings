@@ -347,16 +347,15 @@ local function BuildWindowsPage(page)
         return
     end
 
-    page.hintsBelow = true
     page:Group("Meter windows"):Note("The size boxes, and match height on stacked windows (match width on side-by-side ones) go through Blizzard's code and need a /reload afterwards - the addon offers one. Until then the meter can log errors in combat. Sizes stay as set after the reload. Dragging, snapping, the gap and the other match are always safe.")
 
     for _, index in ipairs(PanelIndices()) do
         local group = page:Group(index == 1 and "Window 1 (primary)" or ("Window " .. index))
         local row = CreateRow(group.frame, index)
         rows[index] = row
-        local sizeHeight = ns.Widgets.AddHint(group, { hint = "Type a size and press Enter; it takes a reload" }, row.sizeLine, 520, LINE_H, 0)
-        local linkHeight = ns.Widgets.AddHint(group, { hint = "Gap to the attached window, and which sizes follow it" }, row.linkLine, 520, LINE_H, 0)
-        local buttonHeight = ns.Widgets.AddHint(group, { hint = "Detach unlinks this window; Hide closes it" }, row.buttonLine, 170, LINE_H, 0)
+        local sizeHeight = ns.Widgets.AddHint(group, { hint = "Type a size and press Enter; it takes a reload" }, row.sizeLine, LINE_H, 0)
+        local linkHeight = ns.Widgets.AddHint(group, { hint = "Gap to the attached window, and which sizes follow it" }, row.linkLine, LINE_H, 0)
+        local buttonHeight = ns.Widgets.AddHint(group, { hint = "Detach unlinks this window; Hide closes it" }, row.buttonLine, LINE_H, 0)
         group:Add(row.sizeLine, sizeHeight, function() RefreshRow(row, index) end)
         group:Add(row.linkLine, linkHeight)
         group:Add(row.buttonLine, buttonHeight)
