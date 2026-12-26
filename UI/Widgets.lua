@@ -223,6 +223,31 @@ function Group:Slider(spec)
     end, spec.visible)
 end
 
+local function BindInput(group, box, spec)
+    local function Commit(self)
+        if Locked(spec) then
+            self:SetText(spec.get() or "")
+            return
+        end
+        local text = self:GetText()
+        if text ~= tostring(spec.get() or "") then
+            spec.set(text)
+            group.page:Refresh()
+        end
+    end
+    box:SetScript("OnEnterPressed", function(self)
+        Commit(self)
+        self:ClearFocus()
+    end)
+    box:HookScript("OnEditFocusLost", Commit)
+    box:SetScript("OnEscapePressed", function(self)
+        self:SetText(spec.get() or "")
+        self:ClearFocus()
+    end)
+end
+
+Widgets.BindInput = BindInput
+
 function Group:Dropdown(spec)
     local group = self
     local holder = CreateFrame("Frame", nil, self.frame)
@@ -284,6 +309,7 @@ function Group:Input(spec)
     local box = UI.Input(holder, width)
     box:SetPoint("LEFT", holder, "LEFT", LABEL_W, 0)
     if spec.maxBytes then box:SetMaxBytes(spec.maxBytes) end
+    if spec.selectAll then box:HookScript("OnEditFocusGained", function(self) self:HighlightText() end) end
     HookHover(box, spec)
     local icon
     if spec.icon then
@@ -291,30 +317,12 @@ function Group:Input(spec)
         icon:SetSize(22, 22)
         icon:SetPoint("LEFT", box, "RIGHT", 6, 0)
     end
-    local function Commit(self)
-        if Locked(spec) then
-            self:SetText(spec.get() or "")
-            return
-        end
-        local text = self:GetText()
-        if text ~= tostring(spec.get() or "") then
-            spec.set(text)
-            group.page:Refresh()
-        end
-    end
-    box:SetScript("OnEnterPressed", function(self)
-        Commit(self)
-        self:ClearFocus()
-    end)
-    box:HookScript("OnEditFocusLost", Commit)
-    box:SetScript("OnEscapePressed", function(self)
-        self:SetText(spec.get() or "")
-        self:ClearFocus()
-    end)
+    BindInput(group, box, spec)
     local height, paintHint = AddHint(self, spec, holder, LABEL_W + width + 28, 26, 0)
     self:Add(holder, height, function()
         if not box:HasFocus() then
             box:SetText(tostring(spec.get() or ""))
+            if spec.selectAll then box:SetCursorPosition(0) end
         end
         if icon then icon:SetTexture(spec.icon()) end
         local enabled = not Locked(spec) and (not spec.enabled or spec.enabled())
@@ -433,14 +441,15 @@ function Group:Note(spec)
     local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     text:SetWidth(NOTE_W)
     text:SetJustifyH("LEFT")
-    text:SetTextColor(unpack(T.muted))
-    text:SetText(spec.text)
+    text:SetTextColor(unpack(spec.color or T.muted))
+    local live = type(spec.text) == "function" and function() text:SetText(spec.text()) end or nil
+    if not live then text:SetText(spec.text) end
     -- Wraps to the box on a narrow window, never wider than a comfortable line
     self:Add(text, function()
         local room = (box:GetWidth() or 0) - 2 * PAD
         text:SetWidth(room > 100 and math.min(NOTE_W, room) or NOTE_W)
         return text:GetStringHeight()
-    end, nil, spec.visible)
+    end, live, spec.visible)
 end
 
 function Group:Scoped(predicate)

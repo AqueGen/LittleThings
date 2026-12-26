@@ -130,7 +130,7 @@ end
 local mark = {
     Judge = Judge,
     atlas = "common-icon-redx",
-    corner = { label = CORNER_LABEL, id = CORNER_ID, text = "Low", color = { 1, 0.35, 0.1 }, priority = 2 },
+    corner = { label = CORNER_LABEL, id = CORNER_ID, text = "Low", color = { 1, 0.75, 0.2 }, priority = 2 },
 }
 
 local function Install()
