@@ -15,15 +15,15 @@ Colors, borders and spacing come from the LibVelvet-1.0 copy in `Libs/` (`Tokens
 - Labels start at the left edge, controls at 170, control width 220. A row with several fields (`GearCompareRows`) keeps its first control at 170 and stays under 554 px, the room in the narrowest window. A value the addon works out itself stands in the empty field in `muted`.
 - Settings kept once per specialization stand under a `Tabs` row (LibVelvet segments, icon and name, 548 px wide like the rows below, "(now)" on the one in use), with a note under it that says whose settings are shown.
 - A warning the player must read before using a page stands first in its group in `gold`.
-- The key fact stands in a visible hint line in `muted`, always under the name and never beside the control. The tooltip only adds detail.
+- Text widths come from the page host, never from a box: a box has no size while the window is being resized. The key fact stands in a visible hint line in `muted`, always under the name and never beside the control. The tooltip only adds detail.
 - Copy is short and plain: what the player sees, no internal terms.
 
 ## Preview
 
 - A module that draws something on screen has a preview pane: on the right in a wide window, on top in a narrow one (the window goes down to 790x560). Its content fits a 356 px wide stage without scaling.
 - The preview uses the module's real drawing code, never a copy of it. It is a still picture: no scripts, no events, no clicks, in no live table. With the module off it is dimmed and a line below says so; a tool that is off on a shared page is dimmed alone.
-- Two samples on one page go through `ns.PairPreview`: side by side on top, one under the other at the side.
-- `columnMin` is the widest fixed row of the page plus 24; `tests/previews_spec.lua` checks it.
+- Two samples on one page go through `ns.PairPreview`: side by side on top, one under the other at the side. The caption stays on one line, 46 characters at most. When the thing is too tall for the band on top, the preview shows the part that matters near full size and not the whole thing tiny.
+- `columnMin` is the widest fixed row of the page plus 36; `tests/previews_spec.lua` checks it.
 - New in LittleThings shows the same sample when the module has one (`Sample`).
 
 ## Marks on item icons

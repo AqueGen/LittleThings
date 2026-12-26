@@ -300,7 +300,7 @@ function PartyCalls.Pages(page)
     panel:Check(Option("showSolo", { label = "Show when solo",
         hint = "Show the panel outside a group too", tooltip = "Shows the panel outside a group too. The buttons do nothing there." }))
     panel:Slider(Option("scale", { label = "Scale", min = 0.5, max = 2, step = 0.05, format = "%.2f",
-        hint = "Size of the whole panel", tooltip = "Size of the whole panel.",
+        hint = "Size of the whole panel. Merged with another panel, it takes the scale of that one", tooltip = "Size of the whole panel.",
         enabled = function() return not Panel.Merged() end }))
     panel:Dropdown(Option("click", { label = "Click action",
         options = { { text = "Send to party", value = "send" }, { text = "Put in chat, Enter sends", value = "chat" },

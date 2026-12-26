@@ -174,7 +174,7 @@ local function SizeBox(group, parent, index, dimension)
 end
 
 local function Check(parent, text, onClick)
-    local check = UI.Checkbox(parent, 16)
+    local check = UI.Checkbox(parent, LINE_H)
     check.label = Text(check)
     check.label:SetPoint("LEFT", check, "RIGHT", 4, 0)
     check.label:SetText(text)
@@ -185,7 +185,15 @@ end
 
 local function Paint(control, enabled)
     control:SetEnabled(enabled)
+    control:SetAlpha(enabled and 1 or 0.6)
     control.label:SetTextColor(unpack(enabled and T.text or T.muted))
+end
+
+local function Before(parent, name, previous, gap)
+    local label = Text(parent, nil, true)
+    label:SetPoint("LEFT", previous, "RIGHT", gap, 0)
+    label:SetText(name)
+    return label
 end
 
 local function CreateRow(group, index)
@@ -196,9 +204,9 @@ local function CreateRow(group, index)
     row.Size = Text(row.sizeLine, 70)
     row.Size:SetPoint("LEFT")
     row.Width = SizeBox(group, row.sizeLine, index, "width")
-    row.Width:SetPoint("LEFT", row.Size, "RIGHT", 12, 0)
+    row.Width:SetPoint("LEFT", Before(row.sizeLine, "width", row.Size, 12), "RIGHT", 6, 0)
     row.Height = SizeBox(group, row.sizeLine, index, "height")
-    row.Height:SetPoint("LEFT", row.Width, "RIGHT", 8, 0)
+    row.Height:SetPoint("LEFT", Before(row.sizeLine, "height", row.Width, 12), "RIGHT", 6, 0)
 
     -- Shown, not offered: locking from our stack writes the window's isLocked,
     -- its OnUpdate reads it through CanMoveOrResize and then writes
@@ -208,15 +216,12 @@ local function CreateRow(group, index)
     row.Locked = Text(row.sizeLine, 50)
     row.Locked:SetPoint("LEFT", row.Height, "RIGHT", 16, 0)
     row.Note = Text(row.sizeLine, nil, true)
-    row.Note:SetPoint("LEFT", row.Locked, "RIGHT", 16, 0)
+    row.Note:SetPoint("LEFT", row.Height, "RIGHT", 16, 0)
 
     row.linkLine = CreateFrame("Frame", nil, parent)
     row.linkLine:SetSize(520, LINE_H)
     row.Link = Text(row.linkLine, 160)
     row.Link:SetPoint("LEFT")
-    row.GapLabel = Text(row.linkLine, nil, true)
-    row.GapLabel:SetPoint("LEFT", row.Link, "RIGHT", 12, 0)
-    row.GapLabel:SetText("gap")
     row.Gap = Input(row.linkLine, 36, 3, function(self)
         if group:Locked(ALWAYS) then return end
         local link = ns.charDb.links[index]
@@ -226,7 +231,7 @@ local function CreateRow(group, index)
             ns.Snap.ApplyLink(index)
         end
     end)
-    row.Gap:SetPoint("LEFT", row.GapLabel, "RIGHT", 8, 0)
+    row.Gap:SetPoint("LEFT", Before(row.linkLine, "gap", row.Link, 12), "RIGHT", 6, 0)
 
     -- The axis the windows are joined across follows through anchors and is
     -- clean; the other one is a one-off copy that needs a reload.

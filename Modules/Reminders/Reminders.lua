@@ -274,7 +274,7 @@ function Reminders.Sample(parent)
     return frame
 end
 
-local Preview = { columnMin = 476 }
+local Preview = { columnMin = 478 }
 Reminders.Preview = Preview
 
 local pane, sample

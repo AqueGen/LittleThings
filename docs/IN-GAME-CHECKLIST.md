@@ -293,7 +293,7 @@ Switch on Warband gear on the Gear in bags page. It is off by default.
 
 ## 19. Save indicator
 
-Switch on Save indicator (Combat). It is off by default. Its page has Save row (Time left, Damage reduction, Scale, Horizontal offset, Vertical offset, Test, Center horizontally, Reset position, Fade until mouse-over, Opacity when faded) and Tracked saves.
+Switch on Save indicator (Combat). It is off by default. Its page has Save row (Time left, Damage reduction, Scale, Horizontal offset, Vertical offset, Test, Centre horizontally, Reset position, Fade until mouse-over, Opacity when faded) and Tracked saves.
 
 - [ ] Solo, Sentinel: an icon below the centre of the screen with seconds inside and `-30%` under it; the number falls by 2 per stack in combat and turns orange at `-18%`.
 - [ ] Ardent Defender or Guardian of Ancient Kings: its own icon with `-30%` / `-50%`, stronger saves left of weaker ones, Sentinel left of a fixed 30% save.

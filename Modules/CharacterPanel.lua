@@ -180,19 +180,21 @@ function CharacterPanel.Pages(page)
             hint = "Corner of the character panel the bar hangs from", tooltip = "Which corner of the character panel the bar hangs from." }, Anchor))
         for _, key in ipairs({ "x", "y" }) do
             group:Slider(Bar(bar, key, { label = key == "x" and "Horizontal offset" or "Vertical offset", min = -400, max = 400,
-                hint = "Pixels from the chosen corner", tooltip = "Pixels from the chosen corner." }, Anchor))
+                hint = key == "x" and "Pixels right of the corner, minus is left" or "Pixels above the corner, minus is below",
+                tooltip = "Pixels from the chosen corner." }, Anchor))
         end
         group:Slider(Bar(bar, "size", { label = "Icon size", min = 16, max = 48,
             hint = "Icon size in pixels", tooltip = "Icon size in pixels." }, RefreshIfShown))
     end
 end
 
-local Preview = { columnMin = 476 }
+local Preview = { columnMin = 478 }
 CharacterPanel.Preview = Preview
 
-local CAPTION = "Preview: your specializations and loot specialization around the character panel"
+local CAPTION = "Preview: the bars on the character panel"
 local OFF = "The character panel bars are off. Turn them on above to use them in game."
 local SHEET_W, SHEET_H = 338, 424
+local BAND_FROM, SLICE = 400, 36
 
 local pane, host, sheet
 local previewBars = {}
@@ -212,10 +214,9 @@ local function BuildPreview()
     sheet:SetBackdrop(ns.Widgets.FLAT)
     sheet:SetBackdropColor(0.05, 0.05, 0.06, 0.9)
     sheet:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
-    local name = sheet:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    name:SetPoint("CENTER")
-    name:SetTextColor(unpack(ns.Widgets.THEME.muted))
-    name:SetText("Character panel")
+    sheet.name = sheet:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    sheet.name:SetTextColor(unpack(ns.Widgets.THEME.muted))
+    sheet.name:SetText("Character panel")
     for _, spec in ipairs(BARS) do
         local bar = CreateFrame("Frame", nil, sheet)
         bar.key, bar.buttons = spec.key, {}
@@ -223,6 +224,13 @@ local function BuildPreview()
         bar.label:SetText(spec.label)
         previewBars[spec.key] = bar
     end
+end
+
+-- The low band on top has no room for the whole character panel: it shows the edge the bars hang from
+local function Slice(minY, maxY, h, band)
+    if band and maxY <= h / 2 then return math.min(minY, 0), math.max(maxY, SLICE), "BOTTOM", SLICE / 2 - 6 end
+    if band and minY >= h / 2 then return math.min(minY, h - SLICE), math.max(maxY, h), "TOP", 6 - SLICE / 2 end
+    return math.min(minY, 0), math.max(maxY, h), "CENTER", 0
 end
 
 function Preview.Attach(target)
@@ -240,7 +248,7 @@ function Preview.Refresh()
     sheet:SetSize(w, h)
     for key, bar in pairs(previewBars) do bar.db = ns.db[key] end
     Fill(previewBars.specBar, previewBars.lootBar)
-    local minX, minY, maxX, maxY = 0, 0, w, h
+    local minX, minY, maxX, maxY = 0, h, w, 0
     for _, bar in pairs(previewBars) do
         for _, button in pairs(bar.buttons) do button:EnableMouse(false) end
         Anchor(bar, sheet)
@@ -248,6 +256,10 @@ function Preview.Refresh()
         minX, minY = math.min(minX, left), math.min(minY, bottom)
         maxX, maxY = math.max(maxX, right), math.max(maxY, top)
     end
+    local place, y
+    minY, maxY, place, y = Slice(minY, maxY, h, pane:GetWidth() > BAND_FROM)
+    sheet.name:ClearAllPoints()
+    sheet.name:SetPoint(place, sheet, place, 0, y)
     sheet:ClearAllPoints()
     sheet:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", -minX, -minY)
     host:SetSize(maxX - minX, maxY - minY)

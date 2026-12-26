@@ -1,7 +1,7 @@
 -- Copyright (c) 2026 AqueGen. All rights reserved. See LICENSE.
 local addonName, ns = ...
 
-local TILE_W, TILE_H, ICON = 150, 64, 37
+local TILE_W, TILE_H, ICON = 150, 53, 37
 local DIM = 0.25
 local EPIC = { 0.64, 0.21, 0.93 }
 
@@ -20,7 +20,7 @@ local function Tile(host, icon, mark, label)
     border:SetVertexColor(unpack(EPIC))
     tile.mark = ns.BagMarks.NewIcon(item, mark)
     tile.text = tile:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    tile.text:SetPoint("BOTTOM")
+    tile.text:SetPoint("TOP", item, "BOTTOM", 0, -4)
     tile.text:SetText(label)
     return tile
 end
@@ -32,8 +32,8 @@ end
 
 ns.RegisterModule("BagGearPreview", { key = "bagGear", Preview = ns.PairPreview({
     key = "bagGear",
-    columnMin = 476,
-    caption = "Preview: the marks in Blizzard's bags. Baganator shows \"Low\" and \"WB\" in the icon corner.",
+    columnMin = 478,
+    caption = "Preview. In Baganator: \"Low\" and \"WB\"",
     off = "Gear in bags is off. Turn it on above to see the marks in your bags.",
     build = function(host)
         return Tile(host, "Interface\\Icons\\INV_Chest_Plate06", ns.LowLevelGear.mark, "Low level gear"),

@@ -5,7 +5,8 @@ describe("character panel preview", function()
     local ns, module, pane, created, on
 
     local function fakePane()
-        local p = { visible = true, stage = Frames.new() }
+        local p = { visible = true, stage = Frames.new(), width = 356 }
+        function p:GetWidth() return self.width end
         function p:IsVisible() return self.visible end
         function p:SetCaption(text) self.caption = text end
         function p:SetOff(text) self.off = text end
@@ -110,6 +111,21 @@ describe("character panel preview", function()
         end
         assert.is_true(h > 424)
         assert.equals(424, pane.fit[3])
+    end)
+
+    it("shows only the edge the bars hang from in the low band on top", function()
+        local specs = options()
+        pane.width = 560
+        module.Preview.Refresh()
+        assert.is_true(pane.fit[3] < 150)
+        for _, spec in ipairs(specs) do
+            if spec.label == "Attach to corner" then spec.set("topright") end
+            if spec.label == "Vertical offset" then spec.set(10) end
+        end
+        assert.is_true(pane.fit[3] < 150)
+        pane.width = 356
+        module.Preview.Refresh()
+        assert.is_true(pane.fit[3] > 424)
     end)
 
     it("greys out with a visible line while the module is off", function()

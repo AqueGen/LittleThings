@@ -11,7 +11,7 @@ local OFF = "Party calls are off. Turn them on above to use them in game."
 local pane, host, panel
 local cells = {}
 
-local Preview = { columnMin = 542 }
+local Preview = { columnMin = 526 }
 ns.PartyCallPreview = Preview
 
 function Preview.Attach(target)

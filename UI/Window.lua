@@ -15,7 +15,8 @@ local DEFAULT_W, DEFAULT_H = 1000, 560
 local MIN_W, MIN_H = 790, 560
 local TITLE_H, MENU_W, ENTRY_H, HEADER_H, GAP, PAD = 28, 150, 20, 18, 4, 8
 local SCROLLBAR, BOTTOM = 14 + PAD, PAD + 12
-local ZONE_MIN, ZONE_MAX, BAND_H = 260, 380, 150
+local STAGE_PAD = 8
+local ZONE_MIN, ZONE_MAX, BAND_H = 260, 380, 170
 
 local frame, menu, scroll, host, unlock
 local pages, entries, headers, panes = {}, {}, {}, {}
@@ -165,9 +166,22 @@ local function LayoutMenu()
     Paint()
 end
 
+-- Room around the sample, and no empty line at the bottom while there is nothing to say there
+local function Fitted(pane)
+    local setOff, fit = pane.SetOff, pane.Fit
+    function pane:SetOff(text)
+        setOff(self, text)
+        if not text then self.stage:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -UI.PAD, UI.PAD) end
+    end
+    function pane:Fit(content, w, h)
+        fit(self, content, w + 2 * STAGE_PAD, h + 2 * STAGE_PAD)
+    end
+    return pane
+end
+
 local function PaneFor(preview)
     if not panes[preview] then
-        local pane = UI.PreviewPane(frame)
+        local pane = Fitted(UI.PreviewPane(frame))
         pane:Hide()
         preview.Attach(pane)
         panes[preview] = pane
@@ -199,7 +213,7 @@ local function Layout()
         scroll:SetPoint("TOPLEFT", menu, "TOPRIGHT", PAD, -(PAD + BAND_H + UI.GAP))
         scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -SCROLLBAR, BOTTOM)
         pane:SetPoint("TOPLEFT", menu, "TOPRIGHT", PAD, -PAD)
-        pane:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -(TITLE_H + PAD))
+        pane:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(SCROLLBAR + UI.PAD), -(TITLE_H + PAD))
         pane:SetHeight(BAND_H)
     end
     pane:Show()

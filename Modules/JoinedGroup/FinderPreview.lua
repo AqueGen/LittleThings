@@ -5,8 +5,8 @@ local DIM = 0.35
 
 ns.RegisterModule("FinderPreview", { key = "groupFinder", Preview = ns.PairPreview({
     key = "groupFinder",
-    columnMin = 476,
-    caption = "Preview: Group keystones and Group you joined",
+    columnMin = 478,
+    caption = "Preview: Group keystones, Group you joined",
     off = "The group finder tools are off. Turn them on above to use them in game.",
     build = function(host)
         return ns.PartyKeys.Sample(host), ns.JoinedGroupCard.Sample(host)

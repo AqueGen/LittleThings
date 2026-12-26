@@ -45,17 +45,27 @@ local function HookHover(region, spec)
     region:HookScript("OnLeave", GameTooltip_Hide)
 end
 
-local function AddHint(group, spec, owner, height, indent)
+-- The host carries a width of its own. The boxes only have anchors, and while the window is being resized they answer 0.
+local function Room(group)
+    return (group.page.frame:GetParent():GetWidth() or 0) - 3 * PAD
+end
+
+local function Wrap(group, text, indent)
+    local room = Room(group) - indent
+    text:SetWidth(room > 100 and room or NOTE_W)
+    return text:GetStringHeight()
+end
+
+local function AddHint(group, spec, owner, height, indent, gap)
     if not spec.hint then return height, function() end end
+    gap = gap or 2
     local text = owner:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    text:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", indent, -2)
+    text:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", indent, -gap)
     text:SetJustifyH("LEFT")
     text:SetTextColor(unpack(T.muted))
     text:SetText(spec.hint)
     local function Height()
-        local room = (group.frame:GetWidth() or 0) - 2 * PAD - indent
-        text:SetWidth(math.max(math.min(room, NOTE_W), 100))
-        return height + 2 + text:GetStringHeight()
+        return height + gap + Wrap(group, text, indent)
     end
     return Height, function(enabled) text:SetAlpha(enabled and 1 or OFF_ALPHA) end
 end
@@ -117,11 +127,10 @@ end
 function Group:CheckGrid(specs, columns, cellWidth)
     local group = self
     local ROW_H = 18
-    local box = self.frame
-    local holder = CreateFrame("Frame", nil, box)
+    local holder = CreateFrame("Frame", nil, self.frame)
     local checks, refreshers = {}, {}
     local function Place()
-        local fit = Rules.Columns(columns, cellWidth, (box:GetWidth() or 0) - 2 * PAD)
+        local fit = Rules.Columns(columns, cellWidth, Room(group))
         local cells, height = Rules.Grid(#specs, fit, cellWidth, ROW_H)
         for i, check in ipairs(checks) do
             check:ClearAllPoints()
@@ -303,7 +312,7 @@ function Group:Input(spec)
     local group = self
     local holder = CreateFrame("Frame", nil, self.frame)
     local width = spec.width or CONTROL_W
-    holder:SetSize(LABEL_W + width + 28, 26)
+    holder:SetSize(LABEL_W + width + (spec.icon and 28 or 0), 26)
     holder:EnableMouse(true)
     Hover(holder, spec)
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -440,7 +449,7 @@ function Group:Button(spec)
         group.page:Refresh()
     end)
     Hover(button, spec)
-    local height, paintHint = AddHint(self, spec, button, 22, 0)
+    local height, paintHint = AddHint(self, spec, button, 22, 0, 4)
     self:Add(button, height, function()
         local enabled = not group:Locked(spec)
         button:SetEnabled(enabled)
@@ -451,19 +460,12 @@ end
 
 function Group:Note(spec)
     if type(spec) == "string" then spec = { text = spec } end
-    local box = self.frame
-    local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    text:SetWidth(NOTE_W)
+    local text = self.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     text:SetJustifyH("LEFT")
     text:SetTextColor(unpack(spec.color or T.muted))
     local live = type(spec.text) == "function"
     if not live then text:SetText(spec.text) end
-    -- Wraps to the box on a narrow window, never wider than a comfortable line
-    self:Add(text, function()
-        local room = (box:GetWidth() or 0) - 2 * PAD
-        text:SetWidth(room > 100 and math.min(NOTE_W, room) or NOTE_W)
-        return text:GetStringHeight()
-    end, function()
+    self:Add(text, function() return Wrap(self, text, 0) end, function()
         if live then text:SetText(spec.text()) end
         text:SetAlpha(self:Locked(spec) and OFF_ALPHA or 1)
     end, spec.visible)
@@ -487,8 +489,6 @@ Page.__index = Page
 
 function Widgets.NewPage(host)
     local frame = CreateFrame("Frame", nil, host)
-    frame:SetPoint("TOPLEFT")
-    frame:SetPoint("TOPRIGHT")
     frame:SetHeight(1)
     frame:Hide()
     return setmetatable({ frame = frame, groups = {} }, Page)
@@ -496,9 +496,6 @@ end
 
 function Page:Group(title)
     local box = CreateFrame("Frame", nil, self.frame, "BackdropTemplate")
-    -- Anchored from the start so notes measure the box's width on the page's first layout
-    box:SetPoint("TOPLEFT")
-    box:SetPoint("RIGHT", self.frame, "RIGHT", -PAD, 0)
     box.title = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     box.title:SetPoint("TOPLEFT", PAD, -8)
     box.title:SetText(title or "")
@@ -531,6 +528,11 @@ local function LayoutGroup(group)
 end
 
 function Page:Refresh()
+    local host = self.frame:GetParent()
+    -- Set again on every pass: a point set once on a scroll child can stay without a place after a reload
+    self.frame:ClearAllPoints()
+    self.frame:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+    self.frame:SetPoint("TOPRIGHT", host, "TOPRIGHT", 0, 0)
     local blocks = {}
     for index, group in ipairs(self.groups) do
         local height = LayoutGroup(group)
@@ -544,7 +546,7 @@ function Page:Refresh()
         group.frame:SetPoint("RIGHT", self.frame, "RIGHT", -PAD, 0)
     end
     self.frame:SetHeight(math.max(total, 1))
-    self.frame:GetParent():SetHeight(math.max(total, 1))
+    host:SetHeight(math.max(total, 1))
 end
 
 -- Saves the field that is still being typed in

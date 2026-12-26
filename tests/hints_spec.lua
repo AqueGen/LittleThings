@@ -54,6 +54,28 @@ describe("option hints", function()
         assert.is_not_nil(frames.text("10 s"))
     end)
 
+    it("wraps to the width of the host while the boxes have no size yet", function()
+        page.frame:GetParent():SetWidth(700)
+        check({ label = "Option", hint = "What it does" })
+        page:Group("Second"):Button({ label = "Go", hint = "Goes", onClick = function() end })
+        page:Group("Third"):Note("A note")
+        for _, width in ipairs({ 700, 500, 900 }) do
+            page.frame:GetParent():SetWidth(width)
+            page:Refresh()
+            assert.equals(width - 36 - 26, frames.text("What it does").width)
+            assert.equals(width - 36, frames.text("Goes").width)
+            assert.equals(width - 36, frames.text("A note").width)
+        end
+    end)
+
+    it("anchors the page to its host again on every pass", function()
+        page:Refresh()
+        page.frame:ClearAllPoints()
+        page:Refresh()
+        assert.equals(page.frame:GetParent(), Frames.point(page.frame, "TOPLEFT")[2])
+        assert.equals(page.frame:GetParent(), Frames.point(page.frame, "TOPRIGHT")[2])
+    end)
+
     it("puts the hint under the name", function()
         check({ label = "Option", hint = "What it does" })
         page:Refresh()

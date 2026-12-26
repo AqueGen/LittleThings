@@ -236,8 +236,8 @@ end
 
 BattleResGuard.Preview = ns.PairPreview({
     key = "battleResGuard",
-    columnMin = 476,
-    caption = "Preview: after a click on Release, and while somebody resurrects you",
+    columnMin = 478,
+    caption = "Preview: the box above the death window",
     off = "The battle res guard is off. Turn it on above to use it in game.",
     build = function(host)
         return Sample(host, SayAvailable, 1, { "Bark", "Doom" }), Sample(host, SayIncoming)

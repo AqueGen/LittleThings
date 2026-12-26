@@ -103,15 +103,15 @@ function SaveIndicator.Pages(page)
     row:Slider(Option("scale", { label = "Scale", min = 0.5, max = 2, step = 0.05, format = "%.2f",
         hint = "Size of the whole row", tooltip = "Size of the whole row." }, Place))
     row:Slider(Option("x", { label = "Horizontal offset", min = -1000, max = 1000,
-        hint = "Pixels right of the screen centre", tooltip = "Pixels right of the screen centre; 0 is centred. Dragging the row sets it for you." }, Place))
+        hint = "Pixels right of the screen centre, minus is left", tooltip = "Pixels right of the screen centre; 0 is centred. Dragging the row sets it for you." }, Place))
     row:Slider(Option("y", { label = "Vertical offset", min = -600, max = 600,
-        hint = "Pixels above the screen centre", tooltip = "Pixels above the screen centre. Dragging the row sets it for you." }, Place))
+        hint = "Pixels above the screen centre, minus is below", tooltip = "Pixels above the screen centre. Dragging the row sets it for you." }, Place))
     row:Button({ label = "Test",
         hint = "Shows a sample row over the game", tooltip = "Shows a sample row (Sentinel -24%, Pain Suppression -40%) that stays after this window closes, so you can see it over the game. Press again to hide it.",
         onClick = function()
             if ns.SaveCenter then ns.SaveCenter.ToggleDemo() end
         end })
-    row:Button({ label = "Center horizontally", combatLocked = true,
+    row:Button({ label = "Centre horizontally", combatLocked = true,
         hint = "Centres the row on the screen", tooltip = "Puts the row in the middle of the screen, keeping its height.",
         onClick = function()
             ns.db.saveIndicatorRow.x = 0
@@ -121,7 +121,7 @@ function SaveIndicator.Pages(page)
     row:Button({ label = "Reset position", combatLocked = true,
         hint = "Puts the row back at its default place", tooltip = "Moves the row back below the centre of the screen.",
         onClick = ResetPosition })
-    ns.PanelDock.FadeOptions(row, options, Fade)
+    ns.PanelDock.FadeOptions(row, options, Fade, "row")
 
     local tracked = Rules.Groups(ns.SaveData, select(2, UnitClass("player")))
     local group = page:Group("Tracked saves")

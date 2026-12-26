@@ -2568,7 +2568,7 @@ describe("RaidMarkers preview", function()
   end)
 
   it("asks for the column every preview page shares", function()
-    assert.equals(476, addon.module.Preview.columnMin)
+    assert.equals(478, addon.module.Preview.columnMin)
   end)
 
   it("draws nothing while the pane is hidden", function()

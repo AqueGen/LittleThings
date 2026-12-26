@@ -365,7 +365,7 @@ function Filter.Pages(page)
         end })
     for _, key in ipairs({ "x", "y" }) do
         group:Slider({ label = "Panel " .. (key == "x" and "horizontal" or "vertical") .. " offset", min = -800, max = 800,
-            hint = "Pixels to move the panel from its side", tooltip = "Pixels to move the panel from its side of the group finder. The horizontal offset moves it right, the vertical offset moves it up. Dragging the panel sets these for you.",
+            hint = key == "x" and "Pixels to the right, minus moves it left" or "Pixels up, minus moves it down", tooltip = "Pixels to move the panel from its side of the group finder. The horizontal offset moves it right, the vertical offset moves it up. Dragging the panel sets these for you.",
             get = function() return Position()[key] end,
             set = function(value)
                 Position()[key] = value

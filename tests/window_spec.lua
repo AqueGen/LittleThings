@@ -36,7 +36,7 @@ describe("settings window preview zone", function()
         Frames.loadVelvet()
 
         local preview = {
-            columnMin = 476,
+            columnMin = 478,
             Attach = function(p)
                 pane = p
                 attached = attached + 1
@@ -152,7 +152,8 @@ describe("settings window preview zone", function()
         assert.is_true(pane.shown)
         assert.is_not_nil(point(pane, "TOPLEFT"))
         assert.is_nil(point(pane, "BOTTOMRIGHT"))
-        assert.equals(150, pane.height)
+        assert.equals(170, pane.height)
+        assert.equals(-34, point(pane, "TOPRIGHT")[4])
         assert.is_true(settings.backdropResized)
     end)
 
@@ -168,6 +169,7 @@ describe("settings window preview zone", function()
 
     it("reflows a check grid to the group width instead of overflowing it", function()
         local page = ns.Widgets.NewPage(newFrame())
+        local host = page.frame:GetParent()
         local group = page:Group("Tracked saves")
         local specs = {}
         for i = 1, 6 do
@@ -175,11 +177,11 @@ describe("settings window preview zone", function()
         end
         group:CheckGrid(specs, 3, 220)
         local holder = group.items[1].frame
-        group.frame.width = 464
+        host.width = 476
         page:Refresh()
         assert.equals(440, holder.width)
         assert.equals(54, holder.height)
-        group.frame.width = 684
+        host.width = 696
         page:Refresh()
         assert.equals(660, holder.width)
         assert.equals(36, holder.height)

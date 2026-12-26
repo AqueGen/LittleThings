@@ -195,7 +195,7 @@ describe("save indicator preview", function()
     end)
 
     it("asks for the same column as the raid marker page, two grid columns wide", function()
-        assert.equals(476, ns.SaveIndicator.Preview.columnMin)
+        assert.equals(478, ns.SaveIndicator.Preview.columnMin)
     end)
 
     it("draws nothing while the pane is hidden", function()

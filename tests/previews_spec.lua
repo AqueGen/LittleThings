@@ -1,7 +1,7 @@
 -- Copyright (c) 2026 AqueGen. All rights reserved. See LICENSE.
 local Addon = dofile("tests/addon.lua")
 
-local MENU, PAD, BAR, BOX = 150, 8, 22, 24
+local MENU, PAD, BAR, BOX = 150, 8, 22, 36
 
 describe("page previews", function()
   local addon, window, pages
@@ -56,7 +56,7 @@ describe("page previews", function()
         for _, width in ipairs({ 790, 1000, 1043, 1044, 1200 }) do
           local column = layout(width - MENU - 2 * PAD - BAR, preview.columnMin, 260, 380).columnW
           local room = column - BOX
-          for _, group in ipairs(pages[#pages].groups) do group.frame:SetWidth(column - PAD) end
+          pages[#pages].frame:GetParent():SetWidth(column)
           pages[#pages]:Refresh()
           for _, group in ipairs(pages[#pages].groups) do
             for _, item in ipairs(group.items) do
@@ -68,6 +68,31 @@ describe("page previews", function()
       end
     end
     assert.is_true(seen >= 10)
+  end)
+
+  it("have a caption that fits one line beside the settings", function()
+    load({})
+    local UI, captions = LibStub("LibVelvet-1.0"), {}
+    for _, row in ipairs(addon.ns.MODULES) do
+      local preview = not row.parent and previewOf(row.key)
+      if preview then
+        local pane = UI.PreviewPane(CreateFrame("Frame"))
+        preview.Attach(pane)
+        captions[#captions + 1] = pane.caption:GetText()
+      end
+    end
+    assert.is_true(#captions >= 9)
+    for _, caption in ipairs(captions) do assert.is_true(#caption <= 46, caption) end
+  end)
+
+  it("leave room around the sample, and no empty line while the module is on", function()
+    load({ bagGear = true })
+    local pane = stageOf("bagGear")
+    local content = pane.fitting.content
+    assert.equals(content:GetWidth() + 16, pane.fitting.w)
+    assert.equals(content:GetHeight() + 16, pane.fitting.h)
+    local last = pane.stage.points[#pane.stage.points]
+    assert.equals(12, last[5])
   end)
 
   for _, key in ipairs({ "partyCalls", "bagGear", "groupFinder", "battleResGuard" }) do

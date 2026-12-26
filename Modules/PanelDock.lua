@@ -243,16 +243,17 @@ function PanelDock.Fade(id, frame, db)
     Tick(id, frame, db)
 end
 
-function PanelDock.FadeOptions(group, db, apply)
+function PanelDock.FadeOptions(group, db, apply, name)
+    name = name or "panel"
     group:Check({ label = "Fade until mouse-over",
-        hint = "Fade the panel until the mouse is over it", tooltip = "Fades the panel and the panels docked to it until the mouse is over any of them.",
+        hint = "Fade the " .. name .. " until the mouse is over it", tooltip = "Fades the " .. name .. " and the panels docked to it until the mouse is over any of them.",
         get = function() return db.fade and true or false end,
         set = function(value)
             db.fade = value
             apply()
         end })
     group:Slider({ label = "Opacity when faded", min = 0, max = 1, step = 0.05, format = "%.2f",
-        hint = "How visible the panel stays while faded", tooltip = "How visible the panel stays while the mouse is away.",
+        hint = "How visible the " .. name .. " stays while faded", tooltip = "How visible the " .. name .. " stays while the mouse is away.",
         get = function() return db.fadeAlpha or 0 end,
         set = function(value)
             db.fadeAlpha = value
