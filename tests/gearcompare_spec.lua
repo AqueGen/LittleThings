@@ -96,7 +96,7 @@ describe("GearCompare", function()
         for key, value in pairs(defaults) do if target[key] == nil then target[key] = value end end
       end,
       BagMarks = { Enable = function(m) mark = m end, Refresh = function() end } }
-    for _, name in ipairs({ "GearCompareRules", "GearComparePreview", "GearCompare" }) do
+    for _, name in ipairs({ "GearCompareRules", "GearCompareImport", "GearComparePreview", "GearCompare" }) do
       assert(loadfile("Modules/GearCompare/" .. name .. ".lua"))("LittleThings", ns)
     end
 

@@ -4,7 +4,7 @@ local _, ns = ...
 local Rules = {}
 
 Rules.STATS = { "haste", "crit", "mastery", "vers" }
-Rules.MAX_STEPS = 6
+Rules.MAX_STEPS = 30
 
 local SLOT = {
     INVTYPE_HEAD = 1, INVTYPE_NECK = 2, INVTYPE_SHOULDER = 3, INVTYPE_CHEST = 5, INVTYPE_ROBE = 5,
@@ -56,19 +56,33 @@ function Rules.Swaps(item, worn)
     end
 end
 
--- top: worth of the first step in % of one main stat point; low: worth of the last step in % of the first.
-function Rules.Weights(count, top, low)
+-- Steps tied to the one above share its rank.
+function Rules.Ranks(steps)
+    local ranks, rank = {}, 0
+    for i, step in ipairs(steps) do
+        if i == 1 or not step.tie then rank = rank + 1 end
+        ranks[i] = rank
+    end
+    return ranks, rank
+end
+
+-- top: worth of the first rank in % of one main stat point; low: worth of the last rank in % of the first.
+-- A step's own worth, also in % of a main stat point, wins.
+function Rules.Weights(steps, top, low)
     local weights = {}
-    for i = 1, count do
-        local down = count > 1 and (i - 1) / (count - 1) or 0
-        weights[i] = top / 100 * (1 - (1 - low / 100) * down)
+    local ranks, count = Rules.Ranks(steps)
+    for i, step in ipairs(steps) do
+        local down = count > 1 and (ranks[i] - 1) / (count - 1) or 0
+        weights[i] = step.worth and step.worth / 100 or top / 100 * (1 - (1 - low / 100) * down)
     end
     return weights
 end
 
 -- The rating at which a stat reaches its goal percent.
 function Rules.Ceiling(goal, rating, percent, perPoint)
-    if not goal or not perPoint or perPoint <= 0 then return nil end
+    if not goal then return nil end
+    if Rules.IsRating(goal) then return goal end
+    if not perPoint or perPoint <= 0 then return nil end
     return math.max(rating + (goal - percent) / perPoint, 0)
 end
 
@@ -81,7 +95,7 @@ function Rules.Worth(stat, amount, from, steps, weights)
             from, left = from + take, left - take
         end
     end
-    return total + left * (weights[#weights] or 0)
+    return left > 0 and total + left * math.min(unpack(weights)) or total
 end
 
 local function Value(item, base, steps, weights)
@@ -143,20 +157,49 @@ function Rules.StartingSteps(ratings)
     return steps
 end
 
--- stat nil removes the step; an index past the end adds one. The last step always stays.
-function Rules.SetStep(steps, index, stat)
-    if stat == nil then
-        if steps[index] and #steps > 1 then table.remove(steps, index) end
-    elseif steps[index] then
-        steps[index].stat = stat
-    elseif #steps < Rules.MAX_STEPS then
-        steps[#steps + 1] = { stat = stat }
-    end
+function Rules.AddStep(steps, stat)
+    if #steps < Rules.MAX_STEPS then steps[#steps + 1] = { stat = stat } end
+end
+
+-- The last step always stays.
+function Rules.RemoveStep(steps, index)
+    if #steps < 2 then return end
+    local after = steps[index + 1]
+    if after and not steps[index].tie then after.tie = nil end
+    table.remove(steps, index)
+end
+
+-- Ties belong to the place, not to the stat that moves through it.
+function Rules.MoveStep(steps, index, by)
+    local a, b = steps[index], steps[index + by]
+    if not a or not b then return end
+    steps[index], steps[index + by] = b, a
+    a.tie, b.tie = b.tie, a.tie
+end
+
+-- Up to 100 a goal is a percent on the character sheet, above it a rating.
+function Rules.IsRating(goal)
+    return goal > 100
 end
 
 function Rules.Goal(text)
-    local goal = tonumber((tostring(text):gsub("%%", ""):gsub(",", ".")))
-    if goal and goal > 0 and goal <= 200 then return goal end
+    local goal = tonumber(((tostring(text):match("%d[%d.,]*") or ""):gsub(",", ".")))
+    if goal and goal > 0 and goal < 100000 then return goal end
+end
+
+function Rules.GoalText(goal)
+    return string.format(Rules.IsRating(goal) and "%g rating" or "%g%%", goal)
+end
+
+function Rules.WorthPercent(text)
+    local worth = tonumber((tostring(text):match("%d+")))
+    return worth and math.min(worth, 300) or nil
+end
+
+function Rules.Ordinal(n)
+    local tail = n % 100
+    if tail >= 11 and tail <= 13 then return n .. "th" end
+    return n .. (({ "st", "nd", "rd" })[n % 10] or "th")
 end
 
 if ns then ns.GearCompareRules = Rules end

@@ -2,6 +2,8 @@
 local _, ns = ...
 
 local Rules = ns.GearCompareRules
+local Import = ns.GearCompareImport
+local Rows = ns.GearCompareRows
 local Look = ns.GearCompareLook
 local BagMarks = ns.BagMarks
 local T = ns.Widgets.THEME
@@ -44,8 +46,8 @@ local function Options()
     return options
 end
 
-local function StatName(stat)
-    return ({ haste = STAT_HASTE, crit = STAT_CRITICAL_STRIKE, mastery = STAT_MASTERY, vers = STAT_VERSATILITY })[stat]
+local function StatNames()
+    return { haste = STAT_HASTE, crit = STAT_CRITICAL_STRIKE, mastery = STAT_MASTERY, vers = STAT_VERSATILITY }
 end
 
 local function Spec()
@@ -138,11 +140,11 @@ local function State()
 
     local steps = {}
     for i, step in ipairs(saved) do
-        steps[i] = { stat = step.stat,
+        steps[i] = { stat = step.stat, tie = step.tie, worth = step.worth,
             ceiling = Rules.Ceiling(step.goal, now.rating[step.stat], now.percent[step.stat], now.perPoint[step.stat]) }
     end
     state = { specID = specID, primary = primary, worn = worn, ratings = now.rating, steps = steps,
-        weights = Rules.Weights(#steps, Options().top, Options().low) }
+        weights = Rules.Weights(steps, Options().top, Options().low) }
     return state
 end
 
@@ -257,7 +259,7 @@ local function Changes(result, primary)
         end
     end
     Add(result.change.primary, _G["SPELL_STAT" .. primary .. "_NAME"])
-    for _, stat in ipairs(Rules.STATS) do Add(result.change[stat], StatName(stat)) end
+    for _, stat in ipairs(Rules.STATS) do Add(result.change[stat], StatNames()[stat]) end
     return table.concat(parts, ", ")
 end
 
@@ -374,77 +376,109 @@ local function CurrentSteps()
     return specID and Steps(specID) or {}
 end
 
-local PLACES = { "1st", "2nd", "3rd", "4th", "5th", "6th" }
+local replaced = {}
+local unread = false
 
-local function NextPlace(steps, index)
-    for i = index + 1, #steps do
-        if steps[i].stat == steps[index].stat then return PLACES[i] end
-    end
-    return "last"
+-- Keeps the order it replaces, for Undo
+local function Replace(steps)
+    local specID = Spec()
+    if not specID then return end
+    local old = CurrentSteps()
+    if Import.Write(old) == Import.Write(steps) then return end
+    replaced[specID] = old
+    ns.db.gearCompareSteps[specID] = steps
+    Changed()
 end
 
-local function Summary()
-    local _, name = Spec()
-    local steps = CurrentSteps()
-    if #steps == 0 then return "Your stats are hidden right now. Open this page out of combat." end
-    local words, reached = {}, {}
-    local now = readings or Read()
-    for i, step in ipairs(steps) do
-        words[i] = StatName(step.stat) .. (step.goal and string.format(" until %g%%", step.goal) or "")
-        if step.goal and now then
-            reached[#reached + 1] = string.format("%s is at %.1f%%: %s.", StatName(step.stat), now.percent[step.stat],
-                now.percent[step.stat] >= step.goal and "goal reached, so more of it counts as " .. NextPlace(steps, i) or "below the goal, so it counts as " .. PLACES[i])
+local function ImportText(text)
+    local steps = Import.Parse(text, StatNames())
+    unread = steps == nil
+    if steps then Replace(steps) end
+end
+
+local function Guides()
+    return Import.Guides(ClassCodexSource, select(2, UnitClass("player")), (Spec()))
+end
+
+local picked
+local function CurrentGuide()
+    local now, first = Import.Write(CurrentSteps()), nil
+    for _, guide in ipairs(Guides()) do
+        if Import.Write(guide.steps) == now then
+            if guide.name == picked then return picked end
+            first = first or guide.name
         end
     end
-    return string.format("%s: %s. %s", name, table.concat(words, " > "), table.concat(reached, " "))
+    return first or "own"
 end
 
-local function StepSpec(index)
-    local function Step() return CurrentSteps()[index] end
-    return {
-        label = PLACES[index],
-        tooltip = "The stat at this place of your guide's list. The same stat can stand twice: first until a percent, later without one. None removes the place.",
-        visible = function() return index <= #CurrentSteps() + 1 end,
-        options = function()
-            local list = { { value = "none", text = "None" } }
-            for _, stat in ipairs(Rules.STATS) do list[#list + 1] = { value = stat, text = StatName(stat) } end
-            return list
-        end,
-        get = function() return Step() and Step().stat or "none" end,
-        set = function(value)
-            Rules.SetStep(CurrentSteps(), index, value ~= "none" and value or nil)
-            Changed()
-        end,
-        side = {
-            label = "Until",
-            before = "until",
-            after = "%",
-            width = 44,
-            tooltip = "The percent on your character sheet at which this stat stops counting at this place. Empty means no limit.",
-            visible = function() return Step() ~= nil end,
-            get = function() return Step() and Step().goal end,
-            set = function(text)
-                if Step() then Step().goal = Rules.Goal(text) end
-                Changed()
-            end,
-        },
-    }
+local function Goals()
+    local now, ranks = readings or Read(), Rules.Ranks(CurrentSteps())
+    local steps, names, lines = CurrentSteps(), StatNames(), {}
+    if #steps == 0 then return "Your stats are hidden right now. Open this page out of combat." end
+    for i, step in ipairs(steps) do
+        if step.goal and now then
+            local rating = Rules.IsRating(step.goal)
+            local have = rating and now.rating[step.stat] or now.percent[step.stat]
+            local place = "last"
+            for j = #steps, i + 1, -1 do
+                if steps[j].stat == step.stat then place = Rules.Ordinal(ranks[j]) end
+            end
+            lines[#lines + 1] = string.format(rating and "%s is at %d rating: %s." or "%s is at %.1f%%: %s.", names[step.stat], have,
+                have >= step.goal and "goal reached, so more of it counts as " .. place or "below the goal, so it counts as " .. Rules.Ordinal(ranks[i]))
+        end
+    end
+    return table.concat(lines, "\n")
 end
 
 function GearCompare.Pages(page)
     local order = page:Group("Stat order")
-    order:Note("Copy the order from your class guide. A stat can stand twice: first until a percent, later without one. Each specialization keeps its own order.")
-    for index = 1, Rules.MAX_STEPS do order:Dropdown(StepSpec(index)) end
-    order:Note({ text = Summary })
-    order:Button({ label = "Start over from my stats", width = 180,
-        tooltip = "Drops this specialization's order and puts the stats you have most of first.",
-        onClick = function()
-            local specID = Spec()
-            if specID and Read() then
-                ns.db.gearCompareSteps[specID] = nil
-                Changed()
+    order:Note({ color = T.gold, text = "Do not follow any order blindly: it is common advice, not an answer for your character. Simulate first. Only a simulation (Raidbots Top Gear, SimulationCraft) shows what is better for you." })
+    order:Dropdown({ label = "Ready order", hint = "Guide orders from the installed addon Class Codex",
+        tooltip = "Replaces the order below with a guide's order for your specialization. Class Codex carries them and updates them; LittleThings only reads them.",
+        visible = function() return #Guides() > 0 end,
+        options = function()
+            local list = { { value = "own", text = "My own order" } }
+            for _, guide in ipairs(Guides()) do list[#list + 1] = { value = guide.name, text = guide.name } end
+            return list
+        end,
+        get = CurrentGuide,
+        set = function(name)
+            for _, guide in ipairs(Guides()) do
+                if guide.name == name then
+                    picked = name
+                    Replace(guide.steps)
+                end
             end
         end })
+    order:Input({ label = "Import or share", width = 340, selectAll = true,
+        hint = "Paste a guide's line or a Pawn string and press Enter. Copy it to share",
+        tooltip = "Reads text such as Haste until 22% > Critical Strike = Mastery > Versatility, in English or your game's language, and Pawn strings with their weights. It replaces the order below.",
+        get = function() return Import.Write(CurrentSteps()) end,
+        set = ImportText })
+    order:Note({ text = "No stat found in that text. The order stays as it was.", color = Look.COLORS.worse, visible = function() return unread end })
+    Rows.Add(order, { steps = CurrentSteps, names = StatNames,
+        weights = function() return Rules.Weights(CurrentSteps(), Options().top, Options().low) end,
+        changed = function()
+            unread = false
+            Changed()
+        end })
+    order:Button({ label = "Add a stat", width = 180, visible = function() return #CurrentSteps() > 0 and #CurrentSteps() < Rules.MAX_STEPS end,
+        tooltip = "Adds a place at the end. A stat can stand many times: until a percent or a rating first, later again.",
+        onClick = function()
+            Rules.AddStep(CurrentSteps(), "vers")
+            Changed()
+        end })
+    order:Note({ text = Goals, visible = function() return Goals() ~= "" end })
+    order:Button({ label = "Start over from my stats", width = 180,
+        tooltip = "Puts the stats you have most of first.",
+        onClick = function()
+            local now = Read()
+            if now then Replace(Rules.StartingSteps(now.rating)) end
+        end })
+    order:Button({ label = "Undo", width = 180, visible = function() return replaced[Spec() or 0] ~= nil end,
+        tooltip = "Brings back the order from before the last import, ready order or start over.",
+        onClick = function() Replace(replaced[Spec()]) end })
 
     local where = page:Group("Where it shows")
     where:Check(Option("vendor", { label = "Vendor", hint = "Marks on gear a vendor sells" }))
@@ -461,12 +495,21 @@ function GearCompare.Pages(page)
         { value = "topleft", text = "Top left" }, { value = "topright", text = "Top right" } } }))
     look:Slider(Option("size", { label = "Text size", min = 9, max = 18, hint = "Corner and size are for vendors and Blizzard's bags. Baganator sets its own" }))
 
+    -- The rows show the worth these two sliders give
+    local function Shared(spec)
+        local set = spec.set
+        spec.set = function(value)
+            set(value)
+            page:Refresh()
+        end
+        return spec
+    end
     local count = page:Group("How it counts")
-    count:Note("The percent compares the stats of two items, with your main stat worth 100% per point. It is not damage or healing: a simulation is more exact. Item effects and gems are not counted.")
-    count:Slider(Option("top", { label = "First stat is worth", min = 30, max = 150, step = 5, format = "%d%%",
-        hint = "One point of the 1st stat against one of your main stat" }))
-    count:Slider(Option("low", { label = "Last stat is worth", min = 10, max = 100, step = 5, format = "%d%%",
-        hint = "Against the 1st stat. Lower makes the order matter more" }))
+    count:Note("The percent compares the stats of two items, with your main stat worth 100% per point. It is not damage or healing. Item effects and gems are not counted.")
+    count:Slider(Shared(Option("top", { label = "First stat is worth", min = 30, max = 150, step = 5, format = "%d%%",
+        hint = "Against one point of your main stat, for places without their own worth" })))
+    count:Slider(Shared(Option("low", { label = "Last stat is worth", min = 10, max = 100, step = 5, format = "%d%%",
+        hint = "Against the 1st stat. Lower makes the order matter more" })))
     count:Slider(Option("same", { label = "Same if within", min = 1, max = 10, format = "%d%%",
         hint = "Smaller differences show as =" }))
     count:Check(Option("trinkets", { label = "Trinkets", hint = "By stats only, their effects are not counted" }))

@@ -246,30 +246,7 @@ local function BindInput(group, box, spec)
     end)
 end
 
--- spec.side: a small input after the dropdown, { before, after, width, tooltip, get, set, visible }
-local function SideInput(group, holder, dropdown, side)
-    local parts = {}
-    local function Word(text, anchor)
-        local word = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        word:SetPoint("LEFT", anchor, "RIGHT", VALUE_GAP, 0)
-        word:SetTextColor(unpack(T.text))
-        word:SetText(text)
-        parts[#parts + 1] = word
-        return word
-    end
-    local before = Word(side.before, dropdown)
-    local box = UI.Input(holder, side.width)
-    box:SetPoint("LEFT", before, "RIGHT", VALUE_GAP, 0)
-    BindInput(group, box, side)
-    HookHover(box, side)
-    parts[#parts + 1] = box
-    Word(side.after, box)
-    return function()
-        local shown = not side.visible or side.visible()
-        for _, part in ipairs(parts) do part:SetShown(shown) end
-        if not box:HasFocus() then box:SetText(tostring(side.get() or "")) end
-    end
-end
+Widgets.BindInput = BindInput
 
 function Group:Dropdown(spec)
     local group = self
@@ -302,10 +279,8 @@ function Group:Dropdown(spec)
         end
     end)
     HookHover(dropdown, spec)
-    local paintSide = spec.side and SideInput(self, holder, dropdown, spec.side)
     local height, paintHint = AddHint(self, spec, holder, LABEL_W + CONTROL_W, 26, 0)
     self:Add(holder, height, function()
-        if paintSide then paintSide() end
         local current = spec.get()
         local options = Options()
         if spec.default ~= nil and #options > 0 and Rules.Known(options, current, spec.default) ~= current then
@@ -334,6 +309,7 @@ function Group:Input(spec)
     local box = UI.Input(holder, width)
     box:SetPoint("LEFT", holder, "LEFT", LABEL_W, 0)
     if spec.maxBytes then box:SetMaxBytes(spec.maxBytes) end
+    if spec.selectAll then box:HookScript("OnEditFocusGained", function(self) self:HighlightText() end) end
     HookHover(box, spec)
     local icon
     if spec.icon then
@@ -346,6 +322,7 @@ function Group:Input(spec)
     self:Add(holder, height, function()
         if not box:HasFocus() then
             box:SetText(tostring(spec.get() or ""))
+            if spec.selectAll then box:SetCursorPosition(0) end
         end
         if icon then icon:SetTexture(spec.icon()) end
         local enabled = not Locked(spec) and (not spec.enabled or spec.enabled())
@@ -464,7 +441,7 @@ function Group:Note(spec)
     local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     text:SetWidth(NOTE_W)
     text:SetJustifyH("LEFT")
-    text:SetTextColor(unpack(T.muted))
+    text:SetTextColor(unpack(spec.color or T.muted))
     local live = type(spec.text) == "function" and function() text:SetText(spec.text()) end or nil
     if not live then text:SetText(spec.text) end
     -- Wraps to the box on a narrow window, never wider than a comfortable line

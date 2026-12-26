@@ -378,6 +378,11 @@ Switch on Better or worse gear (Character and loot). It is off by default. Set t
 - [ ] A gear vendor: every piece for your spec shows a percent on its icon, page 2 too, with 10 and with 20 items per page (EnhanceQoL). Armor of another type and other specs' gear show nothing. The Buyback tab shows no marks, and back on the first tab they return.
 - [ ] The percent on the icon and in the tooltip match; the stats gained and lost match Blizzard's comparison tooltip.
 - [ ] Haste below 22% on the character sheet: a Haste item rates higher than the same item with Mastery. Haste above 22%: lower. The line under the order names the place Haste counts at.
+- [ ] The gold note about simulating first stands at the top of Stat order.
+- [ ] Add a stat past six places; move, tie, remove and change stats: the place numbers and the grey worths follow. Type 1800 into until: the unit turns into rating. Type a worth, then empty it: the grey number is back.
+- [ ] Class Codex on: Ready order lists its orders for the current specialization, picking one fills the rows. Off: the row is gone.
+- [ ] Paste a guide's line and a Pawn string into Import or share, press Enter: the rows fill, a Pawn string also fills worth. Text without a stat: a red line, the order stays. Click the field, Ctrl+C: the whole order is copied, long text starts at its beginning.
+- [ ] Undo after an import, a ready order and Start over brings the previous order back.
 - [ ] Change the order, a percent or a slider with the vendor open: the marks change at once.
 - [ ] Equip a piece: marks update without reopening the bags. Change specialization: the page shows the other order and the marks change.
 - [ ] Two rings: compared with the weaker one. A two-hander while wearing a one-hander and an off-hand: against both. A one-hander while wearing a two-hander: no mark.

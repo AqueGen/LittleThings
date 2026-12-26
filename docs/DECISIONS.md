@@ -86,6 +86,10 @@ The old saved variables are still declared in the TOC and adopted once at login 
 
 **A stat may stand twice.** "Haste until 22%, later Haste again" is how guides write a goal. Rating below the goal counts at the first place, rating above it at the stat's next place, or at the last place's worth when there is none, so an item that crosses the goal is split.
 
+**Ready orders are read from Class Codex or pasted, never shipped.** Class Codex (MIT) keeps the data in a global table and updates it; this addon only reads it at runtime and shows nothing when it is missing or changed shape. A goal up to 100 is a percent and above 100 a rating, because its orders carry both ("to 22%", "until 1800 rating").
+
+**The page tells the player to simulate first**, in gold above the order. Raidbots calls stat weights outdated and recommends direct simulations (support article "Beware of Stat Weights"), so neither an order nor a Pawn string is presented as the answer.
+
 **The 90% and 50% worths are an assumption, not simulation data.** They are chosen so the main stat leads and the order still decides between items of one level. Both are sliders for that reason, and the page says the percent is not damage.
 
 **Its own page, not a third mark under Gear in bags**, because it covers vendors and tooltips too.

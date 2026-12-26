@@ -13,11 +13,21 @@ local FLAT = { 1, 0.8, 0.7, 0.6, 0.5 }
 
 describe("gear compare worth", function()
   it("falls evenly from the first step to the last", function()
-    local w = Rules.Weights(5, 80, 50)
+    local w = Rules.Weights(GUIDE, 80, 50)
     assert.near(0.8, w[1], 1e-9)
     assert.near(0.6, w[3], 1e-9)
     assert.near(0.4, w[5], 1e-9)
-    assert.same({ 0.9 }, Rules.Weights(1, 90, 50))
+    assert.same({ 0.9 }, Rules.Weights({ { stat = "crit" } }, 90, 50))
+  end)
+
+  it("gives tied steps one worth and lets a step carry its own", function()
+    local steps = { { stat = "haste" }, { stat = "crit", tie = true }, { stat = "mastery", worth = 112 }, { stat = "vers" } }
+    local w = Rules.Weights(steps, 80, 50)
+    assert.near(0.8, w[1], 1e-9)
+    assert.near(0.8, w[2], 1e-9)
+    assert.near(1.12, w[3], 1e-9)
+    assert.near(0.4, w[4], 1e-9)
+    assert.same({ 1, 1, 2, 3 }, (Rules.Ranks(steps)))
   end)
 
   it("counts a stat first up to its goal and by its later step above it", function()
@@ -37,6 +47,7 @@ describe("gear compare worth", function()
     assert.equals(0, Rules.Ceiling(5, 100, 30, 0.025))
     assert.is_nil(Rules.Ceiling(nil, 1100, 30, 0.025))
     assert.is_nil(Rules.Ceiling(22, 1100, 30, 0))
+    assert.equals(1800, Rules.Ceiling(1800, 1100, 30, 0))
   end)
 end)
 
@@ -113,22 +124,44 @@ describe("gear compare stat order", function()
     assert.same({ "crit", "haste", "mastery", "vers" }, order)
   end)
 
-  it("changes, adds and removes steps but never the last one", function()
-    local steps = { { stat = "haste", goal = 22 } }
-    Rules.SetStep(steps, 2, "crit")
-    Rules.SetStep(steps, 1, "mastery")
-    assert.same({ { stat = "mastery", goal = 22 }, { stat = "crit" } }, steps)
-    Rules.SetStep(steps, 1, nil)
-    Rules.SetStep(steps, 1, nil)
-    assert.same({ { stat = "crit" } }, steps)
-    for _ = 1, 9 do Rules.SetStep(steps, #steps + 1, "vers") end
-    assert.equals(Rules.MAX_STEPS, #steps)
+  local function shape(steps)
+    local out = {}
+    for i, step in ipairs(steps) do out[i] = (step.tie and "=" or "") .. step.stat end
+    return table.concat(out, " ")
+  end
+
+  it("adds steps up to the cap and never removes the last one", function()
+    local steps = { { stat = "haste" } }
+    for _ = 1, 40 do Rules.AddStep(steps, "vers") end
+    assert.equals(30, #steps)
+    for _ = 1, 40 do Rules.RemoveStep(steps, 1) end
+    assert.equals(1, #steps)
   end)
 
-  it("reads a goal with or without the percent sign", function()
+  it("keeps ties in place when a step moves or goes", function()
+    local steps = { { stat = "haste" }, { stat = "crit", tie = true }, { stat = "mastery" }, { stat = "vers", tie = true } }
+    Rules.MoveStep(steps, 2, -1)
+    assert.equals("crit =haste mastery =vers", shape(steps))
+    Rules.MoveStep(steps, 1, -1)
+    Rules.MoveStep(steps, 4, 1)
+    Rules.RemoveStep(steps, 3)
+    assert.equals("crit =haste vers", shape(steps))
+    Rules.RemoveStep(steps, 1)
+    assert.equals("haste vers", shape(steps))
+  end)
+
+  it("reads a goal as a percent or a rating", function()
     assert.equals(22, Rules.Goal("22%"))
     assert.equals(22.5, Rules.Goal("22,5"))
+    assert.equals("22.5%", Rules.GoalText(22.5))
+    assert.equals("1800 rating", Rules.GoalText(Rules.Goal("1800")))
     assert.is_nil(Rules.Goal(""))
     assert.is_nil(Rules.Goal("0"))
+  end)
+
+  it("names places", function()
+    local names = {}
+    for i, n in ipairs({ 1, 2, 3, 4, 11, 12, 21, 22 }) do names[i] = Rules.Ordinal(n) end
+    assert.same({ "1st", "2nd", "3rd", "4th", "11th", "12th", "21st", "22nd" }, names)
   end)
 end)
