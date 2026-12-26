@@ -6,14 +6,13 @@ describe("equipment set slots", function()
   function frame()
     local f = { scripts = {}, shown = false }
     for _, name in ipairs({ "SetSize", "SetPoint", "SetText", "SetFrameLevel", "RegisterEvent", "SetAllPoints", "SetTexture",
-      "SetColorTexture", "EnableMouse", "SetHighlightTexture" }) do f[name] = function() end end
+      "SetColorTexture", "EnableMouse", "SetHighlightTexture", "SetHitRectInsets", "IsMouseOver" }) do f[name] = function() end end
     function f:Show() self.shown = true end
     function f:Hide() self.shown = false end
     function f:SetShown(on) self.shown = on and true or false end
     function f:IsShown() return self.shown end
     function f:IsVisible() return self.shown end
-    function f:SetChecked(on) self.checked = on end
-    function f:GetChecked() return self.checked end
+    function f:SetAlpha(alpha) self.alpha = alpha end
     function f:Enable() self.enabled = true end
     function f:CreateTexture() return frame() end
     function f:CreateFontString() return frame() end
@@ -70,7 +69,8 @@ describe("equipment set slots", function()
     _G.IconSelectorPopupFrameModes = { New = "new", Edit = "edit" }
     for _, slot in ipairs({ "Head", "Neck", "Shoulder", "Shirt", "Chest", "Waist", "Legs", "Feet", "Wrist", "Hands", "Finger0", "Finger1",
       "Trinket0", "Trinket1", "Back", "MainHand", "SecondaryHand", "Tabard" }) do
-      _G["Character" .. slot .. "Slot"] = { ignoreTexture = frame() }
+      _G["Character" .. slot .. "Slot"] = frame()
+      _G["Character" .. slot .. "Slot"].ignoreTexture = frame()
     end
     _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
     _G.CopyTable = function(t) local c = {} for k, v in pairs(t) do c[k] = v end return c end
@@ -132,16 +132,16 @@ describe("equipment set slots", function()
     assert.is_true(mask[1] and mask[17])
   end)
 
-  it("shows the ticks only while a set is edited", function()
+  it("replaces Blizzard's sign only while a set is edited", function()
     hooks.PaperDollItemSlotButton_Update()
     flush()
-    assert.is_false(CharacterHeadSlot.ignoreTexture.shown)
+    assert.not_equal(0, CharacterHeadSlot.ignoreTexture.alpha)
     newSet()
     local ignoreAll = buttons()
     ignoreAll.scripts.OnClick(ignoreAll)
-    assert.is_true(CharacterHeadSlot.ignoreTexture.shown)
+    assert.equal(0, CharacterHeadSlot.ignoreTexture.alpha)
     okay("Raid")
-    assert.is_false(CharacterHeadSlot.ignoreTexture.shown)
+    assert.not_equal(0, CharacterHeadSlot.ignoreTexture.alpha)
   end)
 
   it("opens Blizzard's Save for an existing set, and does nothing when off", function()
@@ -194,12 +194,22 @@ describe("equipment set slots", function()
     assert.is_true(sets[-1].slots[1])
   end)
 
-  it("draws the sample with two slots ticked", function()
+  it("switches one slot with a click on its mark", function()
+    pane.selectedSetID = 0
+    _G.GameTooltip = { SetOwner = function() end, SetText = function(_, text) GameTooltip.title = text end, AddLine = function() end, Show = function() end }
+    local mark
+    for _, f in ipairs(frames) do
+      if f.kind == "Button" and f.Tip and f.Tip() == "In this set" then mark = f end
+    end
+    mark.scripts.OnClick(mark)
+    assert.equal("Ignored", GameTooltip.title)
+    mark.scripts.OnClick(mark)
+    assert.equal("In this set", GameTooltip.title)
+    assert.is_true(pane.SaveSet.enabled)
+  end)
+
+  it("draws the sample", function()
     _G.GetInventoryItemTexture = function() end
-    local before = #frames
-    module.Sample(frame())
-    local ticked = 0
-    for i = before + 1, #frames do if frames[i].checked then ticked = ticked + 1 end end
-    assert.equal(2, ticked)
+    assert.truthy(module.Sample(frame()))
   end)
 end)

@@ -54,7 +54,7 @@ One switch at the top of the Group finder page, on by default. While on, each of
 
 ### Equipment set slots
 
-Off by default. Blizzard's Equipment Manager opens a small menu on every slot you want a set to leave alone. This module puts a tick on every slot instead, plus two icon buttons above the weapons, include all slots and ignore all slots. They show on the character panel while you name a new set or have a set selected. An option starts every new set with all slots ignored, so you tick only what the set should change. A new set keeps the slots you picked. For an existing set press Blizzard's Save, which also saves the gear you wear in the ticked slots.
+Off by default. Blizzard's Equipment Manager opens a small menu on every slot you want a set to leave alone. This module puts a mark on every slot instead, a tick or the ignore sign, and one click switches it. Ignored slots go dark, so the slots of the set stand out. Two buttons above the weapons include or ignore all slots. All of it shows while you name a new set or have a set selected. An option starts every new set with all slots ignored, so you pick only what the set should change. A new set keeps the slots you picked. For an existing set press Blizzard's Save, which also saves the gear you wear in the slots of the set.
 
 ### Journal loot
 

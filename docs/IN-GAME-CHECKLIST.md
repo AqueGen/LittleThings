@@ -401,10 +401,10 @@ Switch on Better or worse gear (Character and loot). It is off by default. Set t
 
 Switch on Equipment set slots (Character and loot). It is off by default.
 
-- [ ] Equipment Manager tab, New Set: every slot has a tick, the shirt and the tabard are off, two icon buttons stand above the weapons: include all slots (a tick), then ignore all slots (the red sign). Each has a tooltip. Closing the window without a set removes them.
-- [ ] Ignore all slots, tick two trinkets, name the set, Okay: select the new set, only the trinkets are ticked. `/reload`: the same.
-- [ ] "Start with every slot ignored" on: a new set opens with every tick off.
-- [ ] Select an existing set: the ticks match its slots. Change one, loot or move an item in the bags, press Save: the change stays after another set was selected.
-- [ ] Blizzard's own slot menu (Alt over a slot) still ignores a slot, and the tick follows.
+- [ ] Equipment Manager tab, New Set: every slot has a tick in its corner, the shirt and the tabard are dark with the red sign, and a bar "All" with a tick and a red sign stands above the weapons. Each mark has a tooltip that follows its state. Closing the window without a set removes them.
+- [ ] Ignore all slots, include two trinkets, name the set, Okay: select the new set, only the trinkets are bright. `/reload`: the same.
+- [ ] "Start with every slot ignored" on: a new set opens with every slot dark.
+- [ ] Select an existing set: the marks match its slots. Change one, loot or move an item in the bags, press Save: the change stays after another set was selected.
+- [ ] Blizzard's own slot menu (Alt over a slot) still ignores a slot, and the mark follows; Blizzard's big sign is back after the tab closes.
 - [ ] The other sets keep their gear and their slots after a new set was made.
 - [ ] **`/console taintLog 1`, change slots, then swap a weapon from the character panel in combat: no LittleThings entries in `Logs/taint.log`, BugSack empty.**

@@ -11,7 +11,9 @@ local SLOTS = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [4] = "Shirt", [5]
 local TICK = "Interface\\Buttons\\UI-CheckBox-Check"
 local IGNORED = "Interface\\PaperDollInfoFrame\\UI-GearManager-LeaveItem-Transparent"
 
-local checks, chosen = {}, {}
+local GOLD, GREY, HOVER = { 0.75, 0.65, 0.4 }, { 0.38, 0.38, 0.38 }, { 1, 0.82, 0 }
+
+local marks, veils, chosen = {}, {}, {}
 local bar, created, edited, queued, painted
 
 local function Button(slot)
@@ -35,11 +37,13 @@ local function Paint()
     if not on and not painted then return end
     painted = on
     bar:SetShown(on)
-    for slot, check in pairs(checks) do
+    for slot, mark in pairs(marks) do
         local ignored = on and C_EquipmentSet.IsSlotIgnoredForSave(slot)
-        check:SetShown(on)
-        check:SetChecked(not ignored)
-        Button(slot).ignoreTexture:SetShown(ignored)
+        mark:SetShown(on)
+        mark:Set(ignored)
+        veils[slot]:SetShown(ignored)
+        -- Blizzard shows and hides its big sign on every slot update, so only its alpha is ours
+        Button(slot).ignoreTexture:SetAlpha(on and 0 or 1)
     end
 end
 
@@ -84,75 +88,111 @@ local function ChooseAll(ignore)
     Changed()
 end
 
-local function Tip(owner, title, text)
-    owner:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(title)
-        GameTooltip:AddLine(text, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    owner:SetScript("OnLeave", GameTooltip_Hide)
+local function Tip(owner)
+    local title, text = owner.Tip()
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    GameTooltip:SetText(title)
+    GameTooltip:AddLine(text, 1, 1, 1, true)
+    GameTooltip:Show()
 end
 
-local function Edge(frame, layer, inset)
-    local edge = frame:CreateTexture(nil, layer, nil, -8)
-    edge:SetPoint("TOPLEFT", inset, -inset)
-    edge:SetPoint("BOTTOMRIGHT", -inset, inset)
-    edge:SetColorTexture(0.75, 0.65, 0.4)
+local function Fill(frame, layer, inset)
+    local fill = frame:CreateTexture(nil, layer)
+    fill:SetPoint("TOPLEFT", inset, -inset)
+    fill:SetPoint("BOTTOMRIGHT", -inset, inset)
+    return fill
 end
 
-local function BarButton(parent, texture, x)
-    local button = CreateFrame("Button", nil, parent)
-    button:SetSize(26, 26)
-    button:SetPoint("LEFT", x, 0)
-    Edge(button, "BACKGROUND", 0)
-    local fill = button:CreateTexture(nil, "BORDER")
-    fill:SetPoint("TOPLEFT", 1, -1)
-    fill:SetPoint("BOTTOMRIGHT", -1, 1)
-    fill:SetColorTexture(0.08, 0.08, 0.08)
-    local icon = button:CreateTexture(nil, "ARTWORK")
-    icon:SetPoint("TOPLEFT", 2, -2)
-    icon:SetPoint("BOTTOMRIGHT", -2, 2)
+local function Icon(mark, texture, size, x)
+    local icon = mark:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(size, size)
+    icon:SetPoint("CENTER", x, 0)
     icon:SetTexture(texture)
-    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-    return button
+    return icon
 end
 
-local function Bar(parent, gap)
+-- A small plate with a tick or the ignore sign, on a slot and on the two buttons for all slots
+local function Mark(parent, size, tickSize, signSize, fixed)
+    local mark = CreateFrame("Button", nil, parent)
+    mark:SetSize(size, size)
+    local edge, plate = Fill(mark, "BACKGROUND", 0), Fill(mark, "BORDER", 1)
+    plate:SetColorTexture(0.05, 0.05, 0.05)
+    local tick, sign = Icon(mark, TICK, tickSize, 0.5), Icon(mark, IGNORED, signSize, 0)
+    mark:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    local rest = GREY
+    function mark:Set(ignored)
+        rest = (ignored or fixed) and GREY or GOLD
+        tick:SetShown(not ignored)
+        sign:SetShown(ignored)
+        edge:SetColorTexture(unpack(self:IsMouseOver() and HOVER or rest))
+    end
+    mark:SetScript("OnEnter", function(self)
+        edge:SetColorTexture(unpack(HOVER))
+        if self.Tip then Tip(self) end
+    end)
+    mark:SetScript("OnLeave", function()
+        edge:SetColorTexture(unpack(rest))
+        GameTooltip:Hide()
+    end)
+    return mark
+end
+
+local function SlotMark(parent, slotFrame)
+    local mark = Mark(parent, 16, 18, 17)
+    mark:SetPoint("TOPLEFT", slotFrame, "TOPLEFT", 0, 0)
+    return mark
+end
+
+local function Veil(slotFrame)
+    local veil = slotFrame:CreateTexture(nil, "ARTWORK", nil, 7)
+    veil:SetAllPoints()
+    veil:SetColorTexture(0, 0, 0, 0.65)
+    veil:Hide()
+    return veil
+end
+
+local function Bar(parent)
     local host = CreateFrame("Frame", nil, parent)
-    host:SetSize(52 + gap, 26)
-    return host, BarButton(host, TICK, 0), BarButton(host, IGNORED, 26 + gap)
-end
-
-local function Check(parent, slotFrame)
-    local check = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
-    check:SetSize(22, 22)
-    check:SetPoint("TOPLEFT", slotFrame, "TOPLEFT", -3, 3)
-    Edge(check, "BACKGROUND", 3)
-    return check
+    host:SetSize(84, 28)
+    Fill(host, "BACKGROUND", 0):SetColorTexture(unpack(GREY))
+    Fill(host, "BORDER", 1):SetColorTexture(0.03, 0.03, 0.03)
+    local label = host:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("LEFT", 8, 0)
+    label:SetText("All")
+    local includeAll, ignoreAll = Mark(host, 24, 28, 25, true), Mark(host, 24, 28, 25, true)
+    includeAll:SetPoint("RIGHT", -30, 0)
+    ignoreAll:SetPoint("RIGHT", -2, 0)
+    includeAll:Set(false)
+    ignoreAll:Set(true)
+    return host, includeAll, ignoreAll
 end
 
 local function Build()
     local pane = PaperDollFrame.EquipmentManagerPane
     local includeAll, ignoreAll
-    bar, includeAll, ignoreAll = Bar(pane, 8)
+    bar, includeAll, ignoreAll = Bar(pane)
     bar:SetFrameLevel(200)
-    bar:SetPoint("BOTTOM", CharacterModelScene, "BOTTOM", 0, 26)
+    bar:SetPoint("BOTTOM", CharacterMainHandSlot, "TOPRIGHT", 2.5, 12)
     bar:Hide()
     includeAll:SetScript("OnClick", function() ChooseAll(false) end)
     ignoreAll:SetScript("OnClick", function() ChooseAll(true) end)
-    Tip(includeAll, "Include all slots", "The set changes every slot.")
-    Tip(ignoreAll, "Ignore all slots", "The set leaves every slot alone. Then tick the slots it should change.")
+    includeAll.Tip = function() return "Include all slots", "The set changes every slot." end
+    ignoreAll.Tip = function() return "Ignore all slots", "The set leaves every slot alone. Then click the slots it should change." end
     for slot in pairs(SLOTS) do
-        local check = Check(pane, Button(slot))
-        check:SetFrameLevel(200)
-        check:SetScript("OnClick", function(self)
-            Choose(slot, not self:GetChecked())
+        local mark = SlotMark(pane, Button(slot))
+        mark:SetFrameLevel(200)
+        mark:SetHitRectInsets(-3, -3, -3, -3)
+        mark.Tip = function()
+            if C_EquipmentSet.IsSlotIgnoredForSave(slot) then return "Ignored", "The set leaves this slot alone. Click to include it." end
+            return "In this set", "Click to ignore this slot."
+        end
+        mark:SetScript("OnClick", function(self)
+            Choose(slot, not C_EquipmentSet.IsSlotIgnoredForSave(slot))
             Changed()
+            Tip(self)
         end)
-        Tip(check, "In this set", "Unticked slots are left alone.")
-        check:Hide()
-        checks[slot] = check
+        mark:Hide()
+        marks[slot], veils[slot] = mark, Veil(Button(slot))
     end
 end
 
@@ -220,10 +260,10 @@ end
 
 function SetSlots.Pages(page)
     local panel = page:Group("On the character panel")
-    panel:Note("Open the Equipment Manager tab. The ticks and the two buttons show while you name a new set or have a set selected.")
-    panel:Note("For an existing set, press Save to keep a change. Save also stores the gear you wear in the ticked slots.")
+    panel:Note("Open the Equipment Manager tab. Every slot gets a mark while you name a new set or have a set selected. Click it to include or ignore the slot. The two buttons above the weapons do it for all slots.")
+    panel:Note("For an existing set, press Save to keep a change. Save also stores the gear you wear in the slots of the set.")
     local group = page:Group("New sets")
-    group:Check({ label = "Start with every slot ignored", hint = "Tick only the slots the set should change",
+    group:Check({ label = "Start with every slot ignored", hint = "Then click only the slots the set should change",
         tooltip = "Off keeps Blizzard's start: only the shirt and the tabard are ignored.",
         get = function() return ns.db.setSlotsIgnoreAll end,
         set = function(value) ns.db.setSlotsIgnoreAll = value end })
@@ -234,31 +274,23 @@ local SAMPLE = { { slot = 1, icon = 133117 }, { slot = 5, icon = 132624 }, { slo
 
 function SetSlots.Sample(parent)
     local host = CreateFrame("Frame", nil, parent)
-    host:SetSize(#SAMPLE * 48, 78)
+    host:SetSize(#SAMPLE * 46, 78)
     for i, item in ipairs(SAMPLE) do
         local cell = CreateFrame("Frame", nil, host)
         cell:SetSize(38, 38)
-        cell:SetPoint("TOPLEFT", (i - 1) * 48 + 3, -3)
-        local icon = cell:CreateTexture(nil, "ARTWORK")
+        cell:SetPoint("TOPLEFT", (i - 1) * 46, -2)
+        local icon = cell:CreateTexture(nil, "BORDER")
         icon:SetAllPoints()
         icon:SetTexture(GetInventoryItemTexture("player", item.slot) or item.icon)
-        if not item.ticked then
-            local ignored = cell:CreateTexture(nil, "OVERLAY")
-            ignored:SetAllPoints()
-            ignored:SetTexture(IGNORED)
-        end
-        local check = Check(cell, cell)
-        check:SetChecked(item.ticked or false)
-        check:EnableMouse(false)
+        Veil(cell):SetShown(not item.ticked)
+        local mark = SlotMark(cell, cell)
+        mark:Set(not item.ticked)
+        mark:EnableMouse(false)
     end
-    local buttons, includeAll, ignoreAll = Bar(host, 110)
-    buttons:SetPoint("BOTTOMLEFT", 3, 0)
-    for button, text in pairs({ [includeAll] = "Include all slots", [ignoreAll] = "Ignore all slots" }) do
-        button:EnableMouse(false)
-        local label = host:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        label:SetPoint("LEFT", button, "RIGHT", 6, 0)
-        label:SetText(text)
-    end
+    local buttons, includeAll, ignoreAll = Bar(host)
+    buttons:SetPoint("BOTTOMLEFT", 0, 2)
+    includeAll:EnableMouse(false)
+    ignoreAll:EnableMouse(false)
     return host
 end
 

@@ -102,4 +102,4 @@ The old saved variables are still declared in the TOC and adopted once at login 
 
 **An unsaved change of a selected set is put back after every `PaperDollEquipmentManagerPane_Update`.** That function runs on each bag update and reads the saved slots of the selected set again (`PaperDollFrame.lua:2594,2720`), so a change was gone before Save was confirmed. The change is dropped on Save, when another set is selected and when the tab closes.
 
-**Blizzard's `ignored` flag on the slot buttons is not written.** The choice lives in `C_EquipmentSet`, and the overlay is shown through the texture. Writing the flag from here would taint a field that Blizzard's slot menu reads. The cost: that menu can offer "ignore" on a slot that is ignored already.
+**Blizzard's `ignored` flag on the slot buttons is not written.** The choice lives in `C_EquipmentSet`, and it is shown with our own mark and dark layer; Blizzard's big sign only gets alpha 0 meanwhile, because Blizzard shows it again on every slot update. Writing the flag from here would taint a field that Blizzard's slot menu reads. The cost: that menu can offer "ignore" on a slot that is ignored already.
