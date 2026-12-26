@@ -22,7 +22,7 @@ local function InitializeDb()
 end
 
 local function RoleOn()
-    local spec = GetSpecialization()
+    local spec = C_SpecializationInfo.GetSpecialization()
     local role = spec and GetSpecializationRole(spec)
     return role ~= nil and ns.db.battleResGuardRoles[role] == true
 end

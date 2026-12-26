@@ -114,7 +114,7 @@ function Data.Group(listing)
             if Rules.BATTLE_RES[class] then group.hasBattleRes = true end
             local role = UnitGroupRolesAssigned(unit)
             if role == "NONE" then
-                role = unit == "player" and GetSpecializationRole(GetSpecialization()) or "DAMAGER"
+                role = unit == "player" and GetSpecializationRole(C_SpecializationInfo.GetSpecialization()) or "DAMAGER"
             end
             if group.open and group.open[role] then
                 group.open[role] = math.max(0, group.open[role] - 1)

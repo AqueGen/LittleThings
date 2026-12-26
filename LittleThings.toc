@@ -1,4 +1,4 @@
-## Interface: 120100, 120105, 120107
+## Interface: 120100, 120105, 120107, 120200
 ## Title: LittleThings
 ## Notes: Small touches on the default UI, the bits that were missing. Nothing replaced, nothing heavy: readable numbers and snapping for the built-in damage meter, one-click spec and loot spec, a Warcraft Logs link in player menus, loot spec icons in the Adventure Guide, Mythic+ applicants sorted by rating or item level, an applicant filter panel, a card with the portal for the Mythic+ group you joined, a leader crown on party and raid frames, a raid marker panel, a battle res guard on Release, low level gear marked in bags, a better or worse percent on gear, a reminder after login of what is waiting, a save indicator with time and damage reduction, party frames when solo, group chat on Enter, party calls, a question before you leave a running key or raid.
 ## Author: AqueGen

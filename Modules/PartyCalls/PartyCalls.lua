@@ -32,7 +32,7 @@ local function Grey(id)
 end
 
 local function CurrentState()
-    local spec = GetSpecialization()
+    local spec = C_SpecializationInfo.GetSpecialization()
     local _, instanceType = IsInInstance()
     return {
         role = Rules.Role(spec and GetSpecializationRole(spec)),

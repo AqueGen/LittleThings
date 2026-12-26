@@ -121,7 +121,7 @@ describe("save indicator preview", function()
         end
         _G.AuraContainerSortMethod = {}
         _G.C_StringUtil = { CreateNumericRuleFormatter = function() return { SetBreakpoints = function() end } end }
-        _G.LibStub = function() return { dock = { panels = {} }, Dock = { MergeFrame = function() end } } end
+        _G.LibStub = function() return { T = { gold = { 1, 0.82, 0 } }, dock = { panels = {} }, Dock = { MergeFrame = function() end } } end
         ns.SaveIndicator.Enable()
         ns.SaveCenter.ToggleDemo()
         local p = preview()
