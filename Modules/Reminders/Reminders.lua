@@ -12,7 +12,7 @@ local NAME = "Do not forget"
 local OPTIONS = { vault = true, crests = true, rolls = true, others = true }
 local SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 }
 local WIDTH, ICON, ROW_GAP = 344, 18, 8
-local LOGIN_WAIT, REFRESH_DELAY = 5, 0.3
+local LOGIN_WAIT, REFRESH_DELAY, STAY = 5, 0.3, 30
 local VAULT_ATLAS = "gficon-chest-evergreen-greatvault-collect"
 
 local notice, events, own
@@ -149,7 +149,7 @@ local function OpenAfterLogin()
     if #lines == 0 then return end
     pending = false
     Paint(lines)
-    notice:Open()
+    notice:Open(STAY)
 end
 
 local handlers = {}
@@ -252,14 +252,16 @@ function Reminders.Pages(page)
     end
     group = page:Group("When it opens")
     group:Note("Once after you log in, out of combat and outside instances, and only when something waits.")
-    group:Button({ label = "Show reminders", combatLocked = true, hint = "Opens the panel now, as /lt reminders does",
+    group:Note("It closes by itself after " .. STAY .. " seconds. The countdown pauses while your mouse is over it.")
+    group:Button({ label = "Show reminders", combatLocked = true, hint = "Opens the panel now, as /lt reminders does, and it stays until you close it",
         tooltip = "Opens the panel now, if something waits.", onClick = Reminders.Open })
 end
 
 local function Panel(parent)
     local frame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    local body, close = ns.NoticePanel.Skin(frame, NAME, WIDTH)
+    local body, close, countdown = ns.NoticePanel.Skin(frame, NAME, WIDTH)
     close:EnableMouse(false)
+    countdown:SetText(ns.NoticePanel.CountdownText(STAY))
     local pool = {}
     function frame:Paint()
         self:SetHeight(ns.NoticePanel.Height(Fill(body, pool, Samples())))

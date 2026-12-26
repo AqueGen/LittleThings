@@ -452,6 +452,7 @@ Switch on Ask before leaving (Party and raid). It is off by default.
 Switch on Do not forget (Character and loot). It is off by default.
 
 - [ ] Log out and in with something waiting: the panel opens about 5 seconds after the loading screen, once. A second login shows it again; a `/reload` and a loading screen do not.
+- [ ] The title row counts down from 30 and the panel closes at zero. With the mouse over the panel, or in Move panels, the count stands still. Opened with `/lt reminders`, the panel has no count and stays.
 - [ ] Note when `WEEKLY_REWARDS_UPDATE` comes after a login (`/etrace`). If it never comes, a character without a waiting reward is not saved for the others.
 - [ ] Log in inside a dungeon, and in combat: nothing opens there, it opens once after you leave.
 - [ ] The vault line stands while a reward waits. Take the reward with the panel up: the line goes away.

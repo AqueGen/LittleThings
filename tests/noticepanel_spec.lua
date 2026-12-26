@@ -16,7 +16,7 @@ describe("NoticePanel", function()
     ns = {
       IsOn = function() return on end,
       ApplyDefaults = function(t, d) for k, v in pairs(d) do if t[k] == nil then t[k] = v end end end,
-      Widgets = { FLAT = {}, THEME = { bg = {}, border = {}, gold = {} },
+      Widgets = { FLAT = {}, THEME = { bg = {}, border = {}, gold = {}, muted = {} },
         Button = function(parent) close = Frames.new(parent) return close end },
       PanelDock = { GhostDrag = function(_, _, opts)
         drag = opts
@@ -59,6 +59,48 @@ describe("NoticePanel", function()
     assert.equals(1, samples)
     spec.setMoving(false)
     assert.is_true(notice.frame:IsShown())
+  end)
+
+  describe("with a time limit", function()
+    local over
+
+    local function tick(seconds) notice.frame.scripts.OnUpdate(notice.frame, seconds) end
+
+    before_each(function()
+      over = false
+      function notice.frame:IsMouseOver() return over end
+      notice:Open(30)
+    end)
+
+    it("closes when the time is over", function()
+      tick(29.5)
+      assert.is_true(notice:IsOpen())
+      tick(0.5)
+      assert.is_false(notice:IsOpen())
+      assert.is_nil(notice.frame.scripts.OnUpdate)
+    end)
+
+    it("waits under the mouse and in Move panels", function()
+      over = true
+      tick(60)
+      over = false
+      spec.setMoving(true)
+      tick(60)
+      assert.is_true(notice:IsOpen())
+      spec.setMoving(false)
+      tick(30)
+      assert.is_false(notice:IsOpen())
+    end)
+
+    it("stays when it is opened again without a limit", function()
+      notice:Open()
+      assert.is_nil(notice.frame.scripts.OnUpdate)
+      assert.is_true(notice:IsOpen())
+    end)
+
+    it("shows whole seconds", function()
+      assert.equals("Closes in 30 s", ns.NoticePanel.CountdownText(29.2))
+    end)
   end)
 
   it("stays out of Move panels while its module is off", function()

@@ -87,7 +87,7 @@ Off by default. A small panel once after you log in, only when something waits:
 - bonus rolls you have not used;
 - a vault on another character. Only characters you logged in to with the module on are known, so the line says when each was last seen. A character that unlocked a slot counts as "probably waiting" after the weekly reset. Characters not seen for 28 days leave the list.
 
-Each line has its own switch. The panel never opens by itself in combat, in an instance or after a `/reload`; if you log in there, it opens once you are out. It closes in combat and when you enter an instance. `/lt reminders` opens it by hand, and Move the panels lets you place it. Crests and bonus rolls belong to the current season.
+Each line has its own switch. The panel never opens by itself in combat, in an instance or after a `/reload`; if you log in there, it opens once you are out. It closes by itself after 30 seconds and shows a countdown, which pauses while your mouse is over the panel. It also closes in combat and when you enter an instance. `/lt reminders` opens it by hand, and then it stays until you close it. Move the panels lets you place it. Crests and bonus rolls belong to the current season.
 
 ### Gear in bags
 
