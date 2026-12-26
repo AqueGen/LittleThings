@@ -50,6 +50,7 @@ describe("GearCompare", function()
         return "x", l, 4, 380, 1, "", "", 1, item.loc, 1, 1, item.classID, item.subclassID, 1, 1, item.setID
       end,
       GetItemInfoInstant = function(l) return tonumber(l:match("item:(%d+)")) end,
+      GetItemUniquenessByID = function() return false end,
       GetItemStats = function(l) return items[l].stats end,
       GetDetailedItemLevelInfo = function(l) return items[l].level or 300 end,
       GetItemSpecInfo = function(l) return specs[l] end,

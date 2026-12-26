@@ -131,7 +131,7 @@ local function Facts(link, primary, tip)
     local level = C_Item.GetDetailedItemLevelInfo(link)
     if not equipLoc or not level then return nil end
     local stats = C_Item.GetItemStats(link) or {}
-    local facts = { itemID = C_Item.GetItemInfoInstant(link), level = level,
+    local facts = { link = link, itemID = C_Item.GetItemInfoInstant(link), level = level,
         effect = HasEffect(tip and tip.lines), equipLoc = equipLoc, classID = classID, subclassID = subclassID,
         setID = setID, twoHand = Rules.IsTwoHand(equipLoc, subclassID), primary = stats[PRIMARY[primary]] or 0 }
     local total = facts.primary
@@ -140,6 +140,9 @@ local function Facts(link, primary, tip)
         total = total + facts[stat]
     end
     facts.hasStats = total > 0
+    local unique, _, limit, category = C_Item.GetItemUniquenessByID(link)
+    facts.unique = unique
+    if limit and category then facts.limit, facts.category = limit, category end
     for index, key in pairs(PRIMARY) do
         facts.otherPrimary = facts.otherPrimary or (index ~= primary and facts.primary == 0 and stats[key] ~= nil)
     end
@@ -179,14 +182,17 @@ local function State()
 end
 
 local function Fits(facts, link, now)
-    if not facts.hasStats or facts.otherPrimary or not Rules.CanJudge(facts.equipLoc) then return false end
-    if facts.equipLoc == "INVTYPE_TRINKET" and not Options().trinkets then return false end
+    if facts.otherPrimary or not Rules.CanJudge(facts.equipLoc) then return false end
     if facts.classID == Enum.ItemClass.Armor and facts.equipLoc ~= "INVTYPE_CLOAK"
         and facts.subclassID >= 1 and facts.subclassID <= 4 and facts.subclassID ~= CLASS_ARMOR[select(2, UnitClass("player"))] then
         return false
     end
     local specs = C_Item.GetItemSpecInfo(link)
     return not specs or #specs == 0 or tContains(specs, now.specID)
+end
+
+local function Marked(facts)
+    return facts.hasStats and (facts.equipLoc ~= "INVTYPE_TRINKET" or Options().trinkets)
 end
 
 -- The comparison, false when there is nothing to say, nil while the game is still loading.
@@ -200,10 +206,38 @@ local function Judge(link)
         incomplete = true
         return nil
     end
-    local result = Fits(facts, link, now) and Rules.Compare(facts, now.worn, now.ratings, now.steps, now.weights) or false
+    local result = Marked(facts) and Fits(facts, link, now) and Rules.Compare(facts, now.worn, now.ratings, now.steps, now.weights) or false
     if result then result.verdict = Rules.Verdict(result, Options().same) end
     verdicts[link] = result
     return result
+end
+
+GearCompare.Now = State
+
+-- What the character could wear now, false when it cannot, nil while the game is still loading the item.
+function GearCompare.Item(link)
+    local now = State()
+    if not now then return now end
+    local facts = Facts(link, now.primary, C_TooltipInfo.GetHyperlink(link))
+    if not facts then
+        incomplete = true
+        return nil
+    end
+    if not (facts.hasStats or facts.equipLoc == "INVTYPE_TRINKET") or not Fits(facts, link, now) then return false end
+    if (select(5, C_Item.GetItemInfo(link)) or 0) > UnitLevel("player") or not C_PlayerInfo.CanUseItem(facts.itemID) then return false end
+    return facts
+end
+
+function GearCompare.Same()
+    return Options().same
+end
+
+function GearCompare.OrderText()
+    return Import.Write(CurrentSteps())
+end
+
+function GearCompare.OrderIsGuess()
+    return CurrentSteps().guess == true
 end
 
 local function Mark(link)
@@ -280,6 +314,10 @@ local function Changes(result, primary)
     Add(result.change.primary, _G["SPELL_STAT" .. primary .. "_NAME"])
     for _, stat in ipairs(Rules.STATS) do Add(result.change[stat], StatNames()[stat]) end
     return table.concat(parts, ", ")
+end
+
+function GearCompare.Changes(result)
+    return Changes(result, select(3, Spec()))
 end
 
 local function Headline(result)
@@ -459,6 +497,11 @@ local function Goals()
 end
 
 function GearCompare.Pages(page)
+    local best = page:Group("Best gear from what you have")
+    best:Button({ label = "Show the list", width = 180, tooltip = "Looks at what you wear, your bags and your bank as one set. /lt best opens it too.",
+        onClick = function() ns.BestGear.Toggle() end })
+    best:Note("Which pieces to change: item level first, then your stat order, with your set bonus kept. Open your bank once to count what lies there.")
+
     local order = page:Group("Stat order")
     order:Note({ color = T.gold, text = "Do not follow any order blindly: it is common advice, not an answer for your character. Simulate first. Only a simulation (Raidbots Top Gear, SimulationCraft) shows what is better for you." })
     order:Note({ text = "This order is a guess: the stats you have most of come first. Pick a ready order, paste a guide's line or set your own.",

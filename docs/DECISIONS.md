@@ -96,6 +96,22 @@ The old saved variables are still declared in the TOC and adopted once at login 
 
 **Its own page, not a third mark under Gear in bags**, because it covers vendors and tooltips too.
 
+## Best gear from what you have (2026-12-26)
+
+**The addon picks alone, by the owner's rules.** Total item level first, no slot below what is worn there, then the stat order over the whole set. A set is scored at once because several haste pieces would otherwise each count as reaching the same goal.
+
+**An active set bonus is a hard limit and trinkets are never swapped.** Stats rate neither. What is left out for that reason stands under "Check with a simulation", so the player sees it.
+
+**Same layout for weapons.** A two-hander against two one-handers is often a talent choice, and the four stats do not hold weapon damage. A stronger weapon of another layout stands under "Check with a simulation".
+
+**No percent per row.** In a set the worth of one piece depends on the others. Swaps of the same item level that together change less than the "Same if within" setting are taken back before the list is shown, so the list is always the set that was scored.
+
+**All combinations up to 20,000, then one slot at a time.** A piece leaves the search only when another one for the same slot can stand for it in every set: higher item level, or the same level and no worse stats, without a limit or a needed set bonus in the way. The worn gear is always an option, so one piece over a limit cannot empty the list. On 200 random small cases the result was the same as without this step. On a character with full bags the whole list took about 50 ms.
+
+**A worn effect is never traded for stats of the same item level.** The stats cannot say what is lost, so the other piece stands under "Check with a simulation". Two pieces with an effect each are compared by stats, with a note.
+
+**The bank is read on every bag update while it is open.** Reading it only when the list is shown left pieces "in bank" that the player had already taken out.
+
 ## Equipment set slots (2026-12-26)
 
 **The new set is saved a second time to keep its slots.** `GearManagerPopupFrameMixin:OkayButton_OnClick` hides the window first, its `OnHide` calls `PaperDollFrame_ClearIgnoredSlots`, and only then the set is created (`PaperDollFrame.lua:2460,2494,2521`). The module remembers the choice, finds the new set by its name, compares its slots and saves it again only when they differ. By name, because the order of `GetEquipmentSetIDs` is not documented and a wrong guess would overwrite another set.
