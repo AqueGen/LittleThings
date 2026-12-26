@@ -40,24 +40,43 @@ describe("MenuModel.Build", function()
     assert.equals("Meter windows", groups[2].entries[2].label)
   end)
 
-  it("moves modules without a page of their own onto the group page", function()
+  it("collects modules without a page of their own in one entry of their group", function()
     local hasPage = function(key) return key ~= "groupLeader" and key ~= "journalLoot" end
     local groups = MenuModel.Build(MODULES, EXTRAS, function() return false end, hasPage)
     assert.same({
       "Group content:groupFinder",
+      "Group content:group:Group content",
       "Combat:damageMeter",
       "Combat:damageMeterWindows",
+      "Character and loot:group:Character and loot",
     }, flatten(groups))
-    assert.same({ "groupLeader" }, groups[1].switches)
-    assert.equals("group:Group content", groups[1].page)
-    assert.same({ "journalLoot" }, groups[3].switches)
+    assert.equals("Frames and chat", groups[1].entries[2].label)
+    assert.same({ "groupLeader" }, groups[1].entries[2].switches)
+    assert.same({ "journalLoot" }, groups[3].entries[1].switches)
   end)
 
-  it("keeps a group page-less when every module has settings", function()
+  it("puts the shared entry last and greys it only when all of its modules are off", function()
+    local modules = {
+      { key = "groupLeader", group = "Party and raid", label = "Leader" },
+      { key = "partySolo", group = "Party and raid", label = "Solo" },
+      { key = "partyCalls", group = "Party and raid", label = "Calls" },
+    }
+    local hasPage = function(key) return key == "partyCalls" end
+    local on = {}
+    local function shared()
+      local entries = MenuModel.Build(modules, {}, function(key) return on[key] == true end, hasPage)[1].entries
+      assert.equals("partyCalls", entries[1].key)
+      return entries[2]
+    end
+    assert.is_false(shared().on)
+    on.partySolo = true
+    assert.is_true(shared().on)
+  end)
+
+  it("adds no shared entry when every module has settings", function()
     local groups = MenuModel.Build(MODULES, EXTRAS, function() return false end, function() return true end)
     for _, group in ipairs(groups) do
-      assert.same({}, group.switches)
-      assert.is_nil(group.page)
+      for _, entry in ipairs(group.entries) do assert.is_nil(entry.switches) end
     end
   end)
 

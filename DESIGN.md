@@ -8,7 +8,7 @@ Colors, borders and spacing come from the LibVelvet-1.0 copy in `Libs/` (`Tokens
 
 ## Settings page
 
-- A menu on the left, one page per module, menu entries grouped as in `ns.MODULES`. A module that is off is grey in the menu and its page shows only its switch.
+- A menu on the left, one page per module, menu entries grouped as in `ns.MODULES`. A heading is text and never a button; modules without settings of their own share the last entry of their group, "Frames and chat". A module that is off is grey in the menu and its page shows only its switch.
 - A page is built only from `UI/Widgets.lua` groups: Check, Dropdown, Slider, Input, Button, Note. A new control is added there, not inside a module.
 - One group per question the player has ("Where it shows", "How it counts"). The option used most stands first.
 - Labels start at the left edge, controls at 170, control width 220. A row with several fields (`GearCompareRows`) keeps its first control at 170 and stays under 554 px, the room in the narrowest window. A value the addon works out itself stands in the empty field in `muted`.

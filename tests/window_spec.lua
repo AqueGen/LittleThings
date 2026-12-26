@@ -19,6 +19,10 @@ describe("settings window preview zone", function()
             return function(_, ...) tip[#tip + 1] = { method, ... } end
         end })
         _G.geterrorhandler = function() return error end
+        _G.tContains = function(list, value)
+            for _, item in ipairs(list) do if item == value then return true end end
+            return false
+        end
         _G.CreateFrame = function(_, name, parent, template)
             local f = newFrame(parent)
             created[#created + 1] = f
@@ -181,17 +185,28 @@ describe("settings window preview zone", function()
         assert.equals(36, holder.height)
     end)
 
-    it("opens a switch-only module on its group page, which lists the switch with its hint", function()
+    local function label(text)
+        for _, f in ipairs(created) do
+            if f.text and type(f.text) == "table" and f.text.text == text then return f end
+        end
+    end
+
+    it("opens a switch-only module on the shared entry, which lists the switch by its own name", function()
         ns.Window.Show("groupLeader")
-        local header = button("Party and raid")
-        assert.is_not_nil(header)
+        local entry = button("Frames and chat")
+        assert.is_not_nil(entry)
         assert.is_nil(button("Group leader icons"))
-        local selected = header.label.color
+        assert.is_true(label("Group leader icons"):IsVisible())
+        local selected = entry.label.color
         ns.Window.Show("raidMarkers")
-        assert.same(LibStub("LibVelvet-1.0").HEADER, header.label.color)
-        header.scripts.OnClick(header)
-        assert.same(selected, header.label.color)
-        assert.not_same(LibStub("LibVelvet-1.0").HEADER, selected)
+        assert.not_same(selected, entry.label.color)
+        entry.scripts.OnClick(entry)
+        assert.same(selected, entry.label.color)
+    end)
+
+    it("draws a heading as plain text", function()
+        ns.Window.Show("raidMarkers")
+        assert.is_nil(button("Party and raid"))
     end)
 
     it("does not refresh a preview while its page is not open", function()
