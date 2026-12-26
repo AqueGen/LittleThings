@@ -283,14 +283,17 @@ local function Changes(result, primary)
 end
 
 local function Headline(result)
-    if result.verdict == "same" then return "About the same as what you wear" end
-    if result.verdict == "unsure" then
-        local levels = math.floor(math.abs(result.levels) + 0.5)
-        local reason = result.levels ~= 0 and string.format("it is %d item level%s %s", levels, levels == 1 and "" or "s", result.levels > 0 and "higher" or "lower")
-            or (result.effect > 0 and "it has a special effect" or "the worn piece has a special effect")
-        return string.format("not sure. Stats are %d%% %s, but %s", math.floor(math.abs(result.percent) + 0.5), result.percent > 0 and "better" or "worse", reason)
-    end
-    return string.format("%d%% %s than what you wear", math.floor(math.abs(result.percent) + 0.5), result.percent > 0 and "better" or "worse")
+    local levels, percent = math.floor(math.abs(result.levels) + 0.5), math.floor(math.abs(result.percent) + 0.5)
+    local item = levels == 0 and "same item level"
+        or string.format("%d item level%s %s", levels, levels == 1 and "" or "s", result.levels > 0 and "higher" or "lower")
+    local stats = percent == 0 and "about the same by stats" or string.format("%d%% %s by stats alone", percent, result.percent > 0 and "better" or "worse")
+    local verdict = result.verdict == "unsure" and "not sure, " or result.levels > 0 and "better, " or ""
+    return verdict .. (result.levels > 0 and item .. ", " .. stats or stats .. ", " .. item)
+end
+
+local function EffectNote(result)
+    local where = result.effect > 0 and "This item has" or result.effect < 0 and "The worn piece has" or "Both have"
+    return where .. " a special effect that stats cannot rate."
 end
 
 -- Items in bags come with a guid and often without a hyperlink. nil for worn gear.
@@ -319,8 +322,10 @@ local function OnTooltip(tooltip, data)
     if changes ~= "" then tooltip:AddLine(changes, 1, 1, 1, true) end
     if result.losesSet then tooltip:AddLine("Takes off a set piece.", unpack(Look.COLORS.caution)) end
     if CurrentSteps().guess then tooltip:AddLine("The stat order is a guess. Set yours in LittleThings.", unpack(Look.COLORS.caution)) end
-    if result.verdict == "unsure" then tooltip:AddLine("Simulate before you swap.", unpack(Look.COLORS.caution)) end
-    if result.anyEffect then tooltip:AddLine("Special effects are not counted.", unpack(T.muted)) end
+    if result.anyEffect then tooltip:AddLine(EffectNote(result), unpack(T.muted)) end
+    if result.verdict == "unsure" or (result.anyEffect and result.levels == 0) then
+        tooltip:AddLine("Simulate before you swap.", unpack(Look.COLORS.caution))
+    end
 end
 
 local function OnEvent(_, event)
@@ -531,7 +536,7 @@ function GearCompare.Pages(page)
         return spec
     end
     local count = page:Group("How it counts")
-    count:Note("The percent compares the stats of two items, with your main stat worth 100% per point. It is not damage or healing. Item effects and gems are not counted. A ? means the stats and the item level disagree: simulate before you swap.")
+    count:Note("The percent compares the stats of two items, with your main stat worth 100% per point. It is not damage or healing. Special effects and gems are not counted. Gear of a higher item level always counts as better. A ? means the stats favor lower gear, or an effect at the same item level could change the result: simulate before you swap.")
     count:Slider(Shared(Option("top", { label = "First stat is worth", min = 30, max = 150, step = 5, format = "%d%%",
         hint = "Against one point of your main stat, for places without their own worth" })))
     count:Slider(Shared(Option("low", { label = "Last stat is worth", min = 10, max = 100, step = 5, format = "%d%%",

@@ -138,13 +138,13 @@ function Rules.Compare(item, worn, ratings, steps, weights)
     return best
 end
 
--- Stats alone do not overrule item level, nor an effect at equal level: effects are not in the percent.
+-- Item level decides before stats. At equal level an effect on one side leaves it open: the percent has no effects in it.
 function Rules.Verdict(result, same)
+    local gain = result.losesSet and "caution" or "better"
+    if result.levels > 0 then return gain end
     if math.abs(result.percent) < same then return "same" end
-    local against = result.levels ~= 0 and result.levels or result.effect
-    if against * result.percent < 0 then return "unsure" end
-    if result.percent < 0 then return "worse" end
-    return result.losesSet and "caution" or "better"
+    if result.percent < 0 then return result.levels == 0 and result.effect > 0 and "unsure" or "worse" end
+    return (result.levels < 0 or result.effect < 0) and "unsure" or gain
 end
 
 -- What the "Worse and equal gear too" switch hides
@@ -156,7 +156,7 @@ function Rules.Text(verdict, percent, style)
     if verdict == "same" then return "=" end
     if verdict == "unsure" then return "?" end
     local mark = verdict == "caution" and "!" or ""
-    if style == "sign" then return (percent > 0 and "+" or "-") .. mark end
+    if style == "sign" or (verdict ~= "worse" and percent < 0.5) then return (verdict == "worse" and "-" or "+") .. mark end
     return string.format("%+d%%%s", math.max(-99, math.min(99, math.floor(percent + 0.5))), mark)
 end
 

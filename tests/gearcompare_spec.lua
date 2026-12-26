@@ -136,8 +136,9 @@ describe("GearCompare", function()
     items[link(2)].level = 280
     ns.GearCompare.Enable()
     onTooltip(GameTooltip, { hyperlink = link(2), lines = {} })
-    assert.is_truthy(tip[1]:find("not sure. Stats are %d+%% better, but it is 20 item levels lower"))
-    assert.equals("Simulate before you swap.", tip[3])
+    assert.is_truthy(tip[1]:find("not sure, %d+%% better by stats alone, 20 item levels lower"))
+    assert.equals("The worn piece has a special effect that stats cannot rate.", tip[3])
+    assert.equals("Simulate before you swap.", tip[4])
   end)
 
   it("marks vendor items and clears them on the buyback tab", function()
@@ -185,9 +186,9 @@ describe("GearCompare", function()
   it("hides worse gear on request and explains the verdict in the tooltip", function()
     ns.GearCompare.Enable()
     onTooltip(GameTooltip, { hyperlink = link(2), lines = {} })
-    assert.is_truthy(tip[1]:find("worse than what you wear", 1, true))
+    assert.is_truthy(tip[1]:find("worse by stats alone, same item level", 1, true))
     assert.equals("+70 Haste, -52 Critical Strike, -127 Mastery, +108 Versatility", tip[2])
-    assert.equals("Special effects are not counted.", tip[3])
+    assert.equals("The worn piece has a special effect that stats cannot rate.", tip[3])
     ns.db.gearCompareOptions.worse = false
     assert.is_false(judge(link(2)))
   end)
@@ -198,13 +199,14 @@ describe("GearCompare", function()
     C_Item.GetItemLinkByGUID = function(guid) return guid == "Item-1" and link(2) or nil end
     C_Item.GetItemLocation = function() return { IsEquipmentSlot = function() return equipped end } end
     onTooltip(GameTooltip, { guid = "Item-1", lines = {} })
-    assert.is_truthy(tip[1]:find("worse than what you wear", 1, true))
+    assert.is_truthy(tip[1]:find("worse by stats alone, same item level", 1, true))
+    local lines = #tip
 
     equipped = true
     onTooltip(GameTooltip, { guid = "Item-1", hyperlink = link(2), lines = {} })
     onTooltip(GameTooltip, { guid = SECRET, hyperlink = link(2), lines = {} })
     onTooltip(GameTooltip, { guid = "", hyperlink = "", lines = {} })
-    assert.equals(3, #tip)
+    assert.equals(lines, #tip)
   end)
 
   it("starts a new specialization from the player's own ratings", function()

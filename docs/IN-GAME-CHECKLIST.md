@@ -388,8 +388,9 @@ Switch on Better or worse gear (Character and loot). It is off by default. Set t
 - [ ] Two rings: compared with the weaker one. A two-hander while wearing a one-hander and an off-hand: against both. A one-hander while wearing a two-hander: no mark.
 - [ ] A better non-set piece that breaks a 2 or 4 piece bonus: amber with "!", the tooltip says "Takes off a set piece."
 - [ ] Gear of a lower item level with better stats for your order: a white "?", never green, and the tooltip names the item level difference and says to simulate. With "Worse and equal gear too" off that mark is hidden.
+- [ ] Gear of a higher item level: green, a plain "+" when its stats alone are worse, and the tooltip says both. The same item level with an effect on one side: the tooltip names the piece with the effect.
 - [ ] A specialization with no saved order: Class Codex's first order fills the rows when that addon is on; without it the page and the tooltip call the order a guess until you change it.
-- [ ] Trinkets: no mark until Trinkets is on. A piece with an Equip or Use effect: the tooltip says "Special effects are not counted."
+- [ ] Trinkets: no mark until Trinkets is on. A piece with an Equip or Use effect: the tooltip says which piece has a special effect that stats cannot rate.
 - [ ] Baganator: the mark stands in the bottom right corner; Icon Corners lists "LittleThings: better or worse gear". Disable Baganator, `/reload`: Blizzard's bags show it in the corner set on the page.
 - [ ] Baganator with 100+ items, first opening after `/reload`: every wearable cloth piece, ring, neck and cloak has a mark, not only the first rows. Hover one of them: the tooltip has the "LittleThings:" line.
 - [ ] A big difference (+24%!) stays inside the icon at every text size.

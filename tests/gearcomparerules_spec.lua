@@ -108,12 +108,14 @@ describe("gear compare doubt", function()
       { [2] = item("INVTYPE_NECK", old[1], { level = old[2], effect = old[3] }) }, { haste = 0, crit = 0, mastery = 0, vers = 0 }, GUIDE, FLAT), 1)
   end
 
-  it("never calls gear of a lower item level better, nor of a higher one worse", function()
+  it("lets item level decide before stats and effects", function()
     assert.equals("unsure", verdict({ 108, 321 }, { 100, 341, true }))
-    assert.equals("unsure", verdict({ 90, 341 }, { 100, 334 }))
+    assert.equals("better", verdict({ 90, 341 }, { 100, 334, true }))
     assert.equals("better", verdict({ 108, 341 }, { 100, 334, true }))
     assert.equals("worse", verdict({ 90, 321, true }, { 100, 334 }))
     assert.equals("same", verdict({ 100, 321 }, { 100, 334 }))
+    assert.equals("+", Rules.Text("better", -4, "percent"))
+    assert.equals("+!", Rules.Text("caution", 0, "percent"))
   end)
 
   it("compares a ring with the one it does not fall below in item level", function()
