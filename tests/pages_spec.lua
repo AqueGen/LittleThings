@@ -232,7 +232,7 @@ describe("the menu", function()
     addon = Addon.load({}, {})
     local ns = addon.ns
     local list = {}
-    for _, group in ipairs(ns.MenuModel.Build(ns.MODULES, {}, ns.IsOn, function(key)
+    for _, group in ipairs(ns.MenuModel.Build(ns.MODULES, ns.IsOn, function(key)
       for _, module in ipairs(ns.ModulesFor(key)) do if module.Pages or module.Preview then return true end end
     end)) do
       for _, entry in ipairs(group.entries) do list[#list + 1] = group.title .. ": " .. entry.label end

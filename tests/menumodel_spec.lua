@@ -11,8 +11,6 @@ local MODULES = {
   { key = "journalLoot", group = "Character and loot", label = "Journal loot" },
 }
 
-local EXTRAS = { { key = "damageMeterWindows", label = "Meter windows", after = "damageMeter" } }
-
 local function flatten(groups)
   local list = {}
   for _, group in ipairs(groups) do
@@ -25,29 +23,27 @@ end
 
 describe("MenuModel.Build", function()
   it("keeps the group and module order and leaves child rows off the menu", function()
-    local groups = MenuModel.Build(MODULES, EXTRAS, function() return false end)
+    local groups = MenuModel.Build(MODULES, function() return false end)
     assert.same({
       "Group content:groupFinder",
       "Group content:groupLeader",
       "Combat:damageMeter",
-      "Combat:damageMeterWindows",
       "Character and loot:journalLoot",
     }, flatten(groups))
   end)
 
   it("carries the labels", function()
-    local groups = MenuModel.Build(MODULES, EXTRAS, function() return false end)
-    assert.equals("Meter windows", groups[2].entries[2].label)
+    local groups = MenuModel.Build(MODULES, function() return false end)
+    assert.equals("Damage meter", groups[2].entries[1].label)
   end)
 
   it("collects modules without a page of their own in one entry of their group", function()
     local hasPage = function(key) return key ~= "groupLeader" and key ~= "journalLoot" end
-    local groups = MenuModel.Build(MODULES, EXTRAS, function() return false end, hasPage)
+    local groups = MenuModel.Build(MODULES, function() return false end, hasPage)
     assert.same({
       "Group content:groupFinder",
       "Group content:group:Group content",
       "Combat:damageMeter",
-      "Combat:damageMeterWindows",
       "Character and loot:group:Character and loot",
     }, flatten(groups))
     assert.equals("Frames and chat", groups[1].entries[2].label)
@@ -64,7 +60,7 @@ describe("MenuModel.Build", function()
     local hasPage = function(key) return key == "partyCalls" end
     local on = {}
     local function shared()
-      local entries = MenuModel.Build(modules, {}, function(key) return on[key] == true end, hasPage)[1].entries
+      local entries = MenuModel.Build(modules, function(key) return on[key] == true end, hasPage)[1].entries
       assert.equals("partyCalls", entries[1].key)
       return entries[2]
     end
@@ -74,22 +70,21 @@ describe("MenuModel.Build", function()
   end)
 
   it("adds no shared entry when every module has settings", function()
-    local groups = MenuModel.Build(MODULES, EXTRAS, function() return false end, function() return true end)
+    local groups = MenuModel.Build(MODULES, function() return false end, function() return true end)
     for _, group in ipairs(groups) do
       for _, entry in ipairs(group.entries) do assert.is_nil(entry.switches) end
     end
   end)
 
   it("keeps a module with child switches on the menu", function()
-    local groups = MenuModel.Build(MODULES, EXTRAS, function() return false end, function() return false end)
+    local groups = MenuModel.Build(MODULES, function() return false end, function() return false end)
     assert.equals("groupFinder", groups[1].entries[1].key)
   end)
 
   it("marks each entry on or off from the switch lookup", function()
-    local groups = MenuModel.Build(MODULES, EXTRAS, function(key) return key == "groupFinder" or key == "damageMeterWindows" end)
+    local groups = MenuModel.Build(MODULES, function(key) return key == "groupFinder" end)
     assert.is_true(groups[1].entries[1].on)
     assert.is_false(groups[1].entries[2].on)
     assert.is_false(groups[2].entries[1].on)
-    assert.is_true(groups[2].entries[2].on)
   end)
 end)

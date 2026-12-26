@@ -10,29 +10,20 @@ local UI = LibStub("LibVelvet-1.0")
 local Window = {}
 
 local DEFAULT_W, DEFAULT_H = 1000, 560
--- MIN_W fits the widest fixed-width row (Meter windows, 520-wide lines); MIN_H keeps the
+-- MIN_W fits the widest fixed-width row (the 552-wide stat rows of Better or worse gear); MIN_H keeps the
 -- whole side menu above the footer
 local MIN_W, MIN_H = 790, 560
 local TITLE_H, MENU_W, ENTRY_H, HEADER_H, GAP, PAD = 28, 150, 20, 18, 4, 8
 local SCROLLBAR, BOTTOM = 14 + PAD, PAD + 12
 local ZONE_MIN, ZONE_MAX, BAND_H = 260, 380, 150
-local WINDOWS_KEY = "damageMeterWindows"
-local EXTRAS = { { key = WINDOWS_KEY, label = "Meter windows", after = "damageMeter" } }
 
 local frame, menu, scroll, host, unlock
-local pages, builders, entries, headers, panes = {}, {}, {}, {}, {}
+local pages, entries, headers, panes = {}, {}, {}, {}
 local current
 
 local function Saved()
     ns.db.window = ns.db.window or {}
     return ns.db.window
-end
-
-local function IsOn(key)
-    if key == WINDOWS_KEY then
-        return ns.IsOn("damageMeter") and ns.IsAvailable()
-    end
-    return ns.IsOn(key)
 end
 
 local function Row(key)
@@ -49,7 +40,7 @@ local function HasPage(key)
 end
 
 local function Model()
-    return MenuModel.Build(ns.MODULES, EXTRAS, IsOn, HasPage)
+    return MenuModel.Build(ns.MODULES, ns.IsOn, HasPage)
 end
 
 local function SharedEntry(key)
@@ -127,8 +118,6 @@ local function BuildPage(key)
     local ok = xpcall(function()
         if shared then
             BuildSharedPage(page, shared)
-        elseif builders[key] then
-            builders[key](page)
         else
             BuildModulePage(page, Row(key))
         end
@@ -363,10 +352,6 @@ local function Build()
     events:SetScript("OnEvent", function() C_Timer.After(0, Window.Refresh) end)
 
     LayoutMenu()
-end
-
-function Window.Register(key, build)
-    builders[key] = build
 end
 
 function Window.Refresh()
