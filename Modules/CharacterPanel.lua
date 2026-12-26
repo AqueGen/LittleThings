@@ -196,7 +196,7 @@ local OFF = "The character panel bars are off. Turn them on above to use them in
 local SHEET_W, SHEET_H = 338, 424
 local SLICE = 36
 
-local pane, host, sheet
+local pane, host, body, sheet
 local previewBars = {}
 
 local function Box(bar, w, h)
@@ -210,13 +210,15 @@ local function Box(bar, w, h)
 end
 
 local function BuildPreview()
-    sheet = CreateFrame("Frame", nil, host, "BackdropTemplate")
-    sheet:SetBackdrop(ns.Widgets.FLAT)
-    sheet:SetBackdropColor(0.05, 0.05, 0.06, 0.9)
-    sheet:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
-    sheet.name = sheet:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    sheet.name:SetTextColor(unpack(ns.Widgets.THEME.muted))
-    sheet.name:SetText("Character panel")
+    body = CreateFrame("Frame", nil, host, "BackdropTemplate")
+    body:SetBackdrop(ns.Widgets.FLAT)
+    body:SetBackdropColor(0.05, 0.05, 0.06, 0.9)
+    body:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
+    local name = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    name:SetPoint("CENTER")
+    name:SetTextColor(unpack(ns.Widgets.THEME.muted))
+    name:SetText("Character panel")
+    sheet = CreateFrame("Frame", nil, body)
     for _, spec in ipairs(BARS) do
         local bar = CreateFrame("Frame", nil, sheet)
         bar.key, bar.buttons = spec.key, {}
@@ -228,9 +230,13 @@ end
 
 -- The low band on top has no room for the whole character panel: it shows the edge the bars hang from
 local function Slice(minY, maxY, h, band)
-    if band and maxY <= h / 2 then return math.min(minY, 0), math.max(maxY, SLICE), "BOTTOM", SLICE / 2 - 6 end
-    if band and minY >= h / 2 then return math.min(minY, h - SLICE), math.max(maxY, h), "TOP", 6 - SLICE / 2 end
-    return math.min(minY, 0), math.max(maxY, h), "CENTER", 0
+    local bottom, top = 0, h
+    if band and maxY <= h / 2 then
+        top = math.max(maxY, SLICE)
+    elseif band and minY >= h / 2 then
+        bottom = math.min(minY, h - SLICE)
+    end
+    return math.min(minY, bottom), math.max(maxY, top), bottom, top
 end
 
 function Preview.Attach(target)
@@ -256,10 +262,11 @@ function Preview.Refresh()
         minX, minY = math.min(minX, left), math.min(minY, bottom)
         maxX, maxY = math.max(maxX, right), math.max(maxY, top)
     end
-    local place, y
-    minY, maxY, place, y = Slice(minY, maxY, h, pane.band)
-    sheet.name:ClearAllPoints()
-    sheet.name:SetPoint(place, sheet, place, 0, y)
+    local bottom, top
+    minY, maxY, bottom, top = Slice(minY, maxY, h, pane.band)
+    body:SetSize(w, top - bottom)
+    body:ClearAllPoints()
+    body:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", -minX, bottom - minY)
     sheet:ClearAllPoints()
     sheet:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", -minX, -minY)
     host:SetSize(maxX - minX, maxY - minY)

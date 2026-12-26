@@ -53,6 +53,7 @@ end
 local function Wrap(group, text, indent)
     local room = Room(group) - indent
     text:SetWidth(room > 100 and room or NOTE_W)
+    text:SetSpacing(2)
     return text:GetStringHeight()
 end
 

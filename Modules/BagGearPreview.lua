@@ -33,7 +33,7 @@ end
 ns.RegisterModule("BagGearPreview", { key = "bagGear", Preview = ns.PairPreview({
     key = "bagGear",
     columnMin = 478,
-    caption = "Preview. In Baganator: \"Low\" and \"WB\"",
+    caption = "Preview: bag marks (Baganator: \"Low\", \"WB\")",
     off = "Gear in bags is off. Turn it on above to see the marks in your bags.",
     build = function(host)
         return Tile(host, "Interface\\Icons\\INV_Chest_Plate06", ns.LowLevelGear.mark, "Low level gear"),

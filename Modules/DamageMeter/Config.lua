@@ -296,9 +296,11 @@ local function RefreshRow(row, index)
     local link = ns.charDb.links[index]
     local shown = window ~= nil and window:IsShown()
     local fighting = InCombatLockdown()
+    local width = shown and math.floor(window:GetWidth() + 0.5) or ""
+    local height = shown and math.floor(window:GetHeight() + 0.5) or ""
 
     if shown then
-        row.Size:SetText(("%d x %d"):format(window:GetWidth(), window:GetHeight()))
+        row.Size:SetText(("%d x %d"):format(width, height))
     else
         row.Size:SetText(ready and "hidden" or "")
     end
@@ -308,8 +310,8 @@ local function RefreshRow(row, index)
     -- Edit Mode. A locked window keeps them, greyed out, so the page says
     -- why the edit is refused instead of swallowing it.
     local resizable = shown and (index == 1 or window:CanMoveOrResize())
-    PaintBox(row.Width, resizable and not fighting, shown and math.floor(window:GetWidth() + 0.5) or "")
-    PaintBox(row.Height, resizable and not fighting, shown and math.floor(window:GetHeight() + 0.5) or "")
+    PaintBox(row.Width, resizable and not fighting, width)
+    PaintBox(row.Height, resizable and not fighting, height)
 
     row.Locked:SetText((shown and not isPrimary and window:IsLocked()) and "locked" or "")
 
@@ -356,7 +358,7 @@ local function BuildWindows(page)
         return
     end
     intro:Note({ text = "Works after /reload.", color = T.gold, visible = function() return ns.IsOn("damageMeter") and not active end })
-    intro:Note("A typed size, or a match box that changes a size, needs a /reload; the addon offers it. Dragging, snapping and the gap do not.")
+    intro:Note("A typed or matched size needs a /reload, the addon offers it. Dragging, snapping and the gap do not.")
     intro:Note("Type a number and press Enter. The gap is the space to the attached window. Detach unlinks a window, Hide closes it.")
 
     for index = 1, ns.Windows.BLIZZARD_WINDOW_COUNT do

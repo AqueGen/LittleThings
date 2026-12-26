@@ -171,6 +171,16 @@ describe("Meter windows page", function()
         assert.is_not_nil(strings(page.frame)["Blizzard's damage meter is not in this game, so there are no windows to set up."])
     end)
 
+    it("shows one size in the text and in the boxes", function()
+        windows[1] = window(399.6, 140.2)
+        open()
+        local frame = group("Window 1 (primary)").frame
+        local boxes = find(frame, "EditBox")
+        assert.is_not_nil(strings(frame)["400 x 140"])
+        assert.equals("400", tostring(boxes[1]:GetText()))
+        assert.equals("140", tostring(boxes[2]:GetText()))
+    end)
+
     it("names the draw layers in words and keeps the saved value", function()
         open()
         assert.is_not_nil(strings(group("Behaviour").frame)["Above other windows"])

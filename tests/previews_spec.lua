@@ -113,6 +113,24 @@ describe("page previews", function()
     end)
   end
 
+  for _, corner in ipairs({ "bottomleft", "topleft" }) do
+    it("of the character panel shows a whole edge piece in the low band, bars at " .. corner, function()
+      load({ characterPanel = true, window = { width = 933, height = 560 } })
+      local pane = stageOf("characterPanel")
+      for _, key in ipairs({ "specBar", "lootBar" }) do
+        addon.ns.db[key].corner, addon.ns.db[key].y = corner, corner == "topleft" and 10 or -10
+      end
+      previewOf("characterPanel").Refresh()
+      local host, body = pane.fitting.content, nil
+      for _, frame in ipairs(addon.frames.all) do
+        if frame.text == "Character panel" and under(frame, host) then body = frame.parentFrame end
+      end
+      local bottom = body.points[1][5]
+      assert.is_true(body:GetHeight() < 100)
+      assert.is_true(bottom >= 0 and bottom + body:GetHeight() <= host:GetHeight())
+    end)
+  end
+
   it("leave room around the sample, and no empty line while the module is on", function()
     load({ bagGear = true })
     local pane = stageOf("bagGear")
