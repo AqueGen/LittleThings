@@ -10,11 +10,12 @@ local BattleResGuard = {}
 
 local REBIRTH = 20484
 local INTERVAL = 0.1
+local BOX_W, BOX_H = 320, 96
 local ROLE_DEFAULTS = { TANK = true, HEALER = true, DAMAGER = true }
 
-local driver, overlay, confirm
+local driver, overlay, box
 local elapsed = 0
-local charges, casters
+local opened, dismissed = false, false
 
 local function InitializeDb()
     ns.db.battleResGuardRoles = ns.db.battleResGuardRoles or {}
@@ -40,28 +41,104 @@ local function Members()
     return members
 end
 
+-- The Release button while the game itself would accept a click on it
+local function ReleaseButton()
+    local dialog = StaticPopup_FindVisible("DEATH")
+    local button = dialog and dialog:GetButton1()
+    if button and button:IsShown() and button:IsEnabled() and RoleOn() then
+        return button, dialog
+    end
+end
+
+local function Incoming()
+    local incoming = UnitHasIncomingResurrection("player")
+    return not issecretvalue(incoming) and incoming == true
+end
+
+local function Available()
+    local charges = C_Spell.GetSpellCharges(REBIRTH)
+    if Rules.ChargeState(charges, issecretvalue) == "none" then return end
+    local casters = Rules.Casters(Members(), BATTLE_RES)
+    if #casters > 0 then return charges, casters end
+end
+
 local function HideAll()
+    opened = false
     if overlay then
         overlay:Hide()
-        confirm:Hide()
+        box:Hide()
     end
 end
 
-local function Paint()
-    confirm.charges:SetText(string.format("Battle res available: %s", charges.currentCharges))
-    confirm.casters:SetText("Can res: " .. table.concat(casters, ", "))
+local function SayAvailable(target, count, casters)
+    local ok, text = pcall(string.format, "Battle res available: %s", count)
+    if not ok then text = "Battle res available" end
+    target.title:SetText(text)
+    target.detail:SetText("Can res: " .. table.concat(casters, ", "))
 end
 
-local function ShowConfirm()
-    local dialog = StaticPopup_FindVisible("DEATH")
-    confirm:ClearAllPoints()
-    if dialog then
-        confirm:SetPoint("BOTTOM", dialog, "TOP", 0, 8)
+local function SayIncoming(target)
+    target.title:SetText("You are being resurrected")
+    target.detail:SetText("Do not release")
+end
+
+local function NewBox(parent)
+    local frame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    frame:SetSize(BOX_W, BOX_H)
+    frame:SetBackdrop(Widgets.FLAT)
+    frame:SetBackdropColor(unpack(T.bg))
+    frame:SetBackdropBorderColor(unpack(T.border))
+
+    frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    frame.title:SetPoint("TOP", 0, -12)
+    frame.title:SetTextColor(unpack(T.gold))
+
+    frame.detail = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    frame.detail:SetPoint("TOP", frame.title, "BOTTOM", 0, -6)
+    frame.detail:SetWidth(BOX_W - 24)
+    frame.detail:SetMaxLines(2)
+    frame.detail:SetTextColor(unpack(T.text))
+
+    frame.release = Widgets.Button(frame, "Release anyway", 130)
+    frame.release:SetPoint("BOTTOMRIGHT", frame, "BOTTOM", -4, 10)
+    frame.wait = Widgets.Button(frame, "Wait for res", 130)
+    frame.wait:SetPoint("BOTTOMLEFT", frame, "BOTTOM", 4, 10)
+    return frame
+end
+
+local function Tick()
+    local incoming = Incoming()
+    if not incoming then dismissed = false end
+
+    local button, dialog = ReleaseButton()
+    local charges, casters
+    if button and not incoming then charges, casters = Available() end
+    if not button or not (incoming or charges) then
+        HideAll()
+        return
+    end
+
+    overlay:ClearAllPoints()
+    overlay:SetAllPoints(button)
+    overlay:Show()
+
+    if not opened and (dismissed or not incoming) then
+        box:Hide()
+        return
+    end
+    if incoming then
+        SayIncoming(box)
     else
-        confirm:SetPoint("CENTER", UIParent, "CENTER", 0, 160)
+        SayAvailable(box, charges.currentCharges, casters)
     end
-    Paint()
-    confirm:Show()
+    box:ClearAllPoints()
+    box:SetPoint("BOTTOM", dialog, "TOP", 0, 8)
+    box:Show()
+end
+
+local function Dismiss()
+    opened, dismissed = false, true
+    box:Hide()
 end
 
 local function Build()
@@ -77,66 +154,21 @@ local function Build()
     local hover = overlay:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.15)
-    overlay:SetScript("OnClick", ShowConfirm)
+    overlay:SetScript("OnClick", function()
+        opened = true
+        Tick()
+    end)
     overlay:Hide()
 
-    confirm = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-    confirm:SetFrameStrata("FULLSCREEN_DIALOG")
-    confirm:SetSize(320, 96)
-    confirm:SetBackdrop(Widgets.FLAT)
-    confirm:SetBackdropColor(unpack(T.bg))
-    confirm:SetBackdropBorderColor(unpack(T.border))
-    confirm:EnableMouse(true)
-
-    confirm.charges = confirm:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    confirm.charges:SetPoint("TOP", 0, -12)
-    confirm.charges:SetTextColor(unpack(T.gold))
-
-    confirm.casters = confirm:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    confirm.casters:SetPoint("TOP", confirm.charges, "BOTTOM", 0, -6)
-    confirm.casters:SetWidth(296)
-    confirm.casters:SetTextColor(unpack(T.text))
-
-    local release = Widgets.Button(confirm, "Release anyway", 130)
-    release:SetPoint("BOTTOMRIGHT", confirm, "BOTTOM", -4, 10)
-    release:SetScript("OnClick", function()
-        RepopMe()
-        confirm:Hide()
+    box = NewBox(UIParent)
+    box:SetFrameStrata("FULLSCREEN_DIALOG")
+    box:EnableMouse(true)
+    box.release:SetScript("OnClick", function()
+        if ReleaseButton() then RepopMe() end
+        Dismiss()
     end)
-
-    local wait = Widgets.Button(confirm, "Wait for res", 130)
-    wait:SetPoint("BOTTOMLEFT", confirm, "BOTTOM", 4, 10)
-    wait:SetScript("OnClick", function() confirm:Hide() end)
-
-    confirm:Hide()
-end
-
-local function Tick()
-    local dialog = StaticPopup_FindVisible("DEATH")
-    local button1 = dialog and dialog:GetButton1()
-    if not (button1 and button1:IsShown() and button1:IsEnabled() and RoleOn()) then
-        HideAll()
-        return
-    end
-
-    charges = C_Spell.GetSpellCharges(REBIRTH)
-    if Rules.ChargeState(charges, issecretvalue) == "none" then
-        HideAll()
-        return
-    end
-
-    casters = Rules.Casters(Members(), BATTLE_RES)
-    if #casters == 0 then
-        HideAll()
-        return
-    end
-
-    overlay:ClearAllPoints()
-    overlay:SetAllPoints(button1)
-    overlay:Show()
-    if confirm:IsShown() then
-        Paint()
-    end
+    box.wait:SetScript("OnClick", Dismiss)
+    box:Hide()
 end
 
 local function OnUpdate(_, delta)
@@ -153,6 +185,7 @@ local function Watch()
         driver:SetScript("OnUpdate", OnUpdate)
     else
         driver:SetScript("OnUpdate", nil)
+        dismissed = false
         HideAll()
     end
 end
