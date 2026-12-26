@@ -408,3 +408,17 @@ Switch on Equipment set slots (Character and loot). It is off by default.
 - [ ] Blizzard's own slot menu (Alt over a slot) still ignores a slot, and the mark follows; Blizzard's big sign is back after the tab closes.
 - [ ] The other sets keep their gear and their slots after a new set was made.
 - [ ] **`/console taintLog 1`, change slots, then swap a weapon from the character panel in combat: no LittleThings entries in `Logs/taint.log`, BugSack empty.**
+
+## 26. Best gear from what you have
+
+Better or worse gear is on. Open the list with `/lt best`.
+
+- [ ] A piece of a higher item level in the bags stands under Swap with the worn piece beside it; after you equip it the row leaves the list.
+- [ ] "In total" matches the stat changes on the character sheet after the swaps, without gems and enchants.
+- [ ] Open the bank: pieces from the character bank and the Warband bank join the list with their place. Close the bank: they stay, with "Bank as of" and the time.
+- [ ] With the list closed, take a piece out of the bank and put another one in, close the bank, then `/lt best`: the first is in the bags, the second in the bank.
+- [ ] Trinkets stand only under Check with a simulation.
+- [ ] With an active 4 piece bonus, a non-set piece of a higher item level that would break it stands under Check with a simulation.
+- [ ] Two rings of the same name are never offered together, and a third embellished piece is not offered.
+- [ ] In combat the window says it waits; after combat the list comes back.
+- [ ] A fresh login with full bags: "Loading your items..." turns into the list by itself.

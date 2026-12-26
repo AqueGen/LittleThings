@@ -18,6 +18,7 @@ local TWO_HAND = { INVTYPE_2HWEAPON = true, INVTYPE_RANGED = true, INVTYPE_RANGE
 local MAIN, OFF = 16, 17
 local WAND = 19
 
+Rules.SLOT, Rules.OFF_HAND, Rules.ONE_HAND = SLOT, OFF_HAND, ONE_HAND
 Rules.WORN_SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, MAIN, OFF }
 
 function Rules.IsTwoHand(equipLoc, subclassID)

@@ -72,6 +72,8 @@ An order is common advice, not an answer for your character. Simulate first: onl
 
 The percent compares the stats of two items. It is not damage or healing: by default a point of the first stat is worth 90% of a point of main stat and the last one half of the first, both adjustable. Item level decides first. Gear of a higher item level is always shown as better, with a plain + when its stats alone do not say so. Gear of a lower one is never shown as better: when its stats say so, it gets a ?. At equal item level an "Equip:" or "Use:" effect on one side also gives a ? when it could change the result. The tooltip says what the stats alone give, how the item levels compare and which piece has the effect. Item effects and gems are not counted, so trinkets get no mark until you switch them on. Rings are compared with the weaker of the two you wear, or with the one of the same or lower item level when there is one, a two-hander with both hands, and a one-hander gets no mark while you wear a two-hander. Armor of another type and gear for another specialization get no mark. In combat the game can hide your stats; the last readable ones are used until combat ends.
 
+**Best gear from what you have.** The button Show the list on the module's page, or `/lt best`, looks at what you wear, your bags and your bank as one set and lists the pieces to change. A higher item level always goes first and a lower one is never offered; at the same level your stat order decides, and a goal such as Haste until 22% is counted once for the whole set. An active set bonus, the weapon layout and limits such as "equip at most 2" are kept. Pieces that stats cannot settle stand in their own list, Check with a simulation: trinkets, a stronger weapon of another layout, pieces that take off or complete a set bonus, and effects at the same item level. The bank is read while it is open and the list remembers it until you log out. The list changes nothing by itself.
+
 Marks show at the vendor, in Blizzard's bags and in Baganator, where it is a corner widget, "LittleThings: better or worse gear", that you can move or turn off under Icon Corners on the Icons tab of Baganator's settings. The page sets where they show, the corner, the text size, percent or only plus and minus, and whether worse gear is marked at all.
 
 ### Gear in bags
@@ -124,6 +126,7 @@ Off by default. The page has Graphics, Memory and Addons sections.
 
 - `/lt` (or `/littlethings`, `/dmc`) - the settings window
 - `/lt format`, `/lt snap` - toggle one damage meter feature
+- `/lt best` - the pieces to change, from your bags and bank
 - `/lt cpu` - the addon performance table, also in combat
 - `/lt diag` - what the addon sees, per meter window; useful when reporting a bug
 - `/lt probe` - what the API says about Secret values right now
