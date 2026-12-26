@@ -50,4 +50,24 @@ describe("gear compare rows", function()
     assert.is_true(steps[2].tie)
     assert.is_nil(frames.text("3rd"))
   end)
+
+  it("saves the field being typed in to the old tab before another one opens", function()
+    local orders, tab = { a = steps, b = { { stat = "mastery" }, { stat = "crit" } } }, "a"
+    page:Group("Tabs"):Tabs({ width = 200, options = { { value = "a", text = "A" }, { value = "b", text = "B" } },
+      text = function(option) return option.text end, get = function() return tab end,
+      set = function(value) tab, steps = value, orders[value] end })
+    local box = frames.find("EditBox")[3]
+    box:GetScript("OnEditFocusGained")(box)
+    box.focused, box.text = true, "1800"
+    function box:ClearFocus()
+      self.focused = false
+      self:GetScript("OnEditFocusLost")(self)
+    end
+    for _, button in ipairs(frames.find("Button")) do
+      if button.value == "b" then button:GetScript("OnClick")(button) end
+    end
+    assert.equals(1800, orders.a[2].goal)
+    assert.is_nil(orders.b[2].goal)
+    assert.equals("b", tab)
+  end)
 end)

@@ -98,6 +98,7 @@ describe("GearCompare", function()
       ApplyDefaults = function(target, defaults)
         for key, value in pairs(defaults) do if target[key] == nil then target[key] = value end end
       end,
+      GearCompareRows = {},
       BagMarks = { Enable = function(m) mark = m end, Refresh = function() end } }
     for _, name in ipairs({ "GearCompareRules", "GearCompareImport", "GearComparePreview", "GearCompare" }) do
       assert(loadfile("Modules/GearCompare/" .. name .. ".lua"))("LittleThings", ns)
@@ -227,6 +228,67 @@ describe("GearCompare", function()
     judge(link(2))
     assert.equals(22, ns.db.gearCompareSteps[266][1].goal)
     assert.is_nil(ns.db.gearCompareSteps[266].guess)
+  end)
+
+  describe("page", function()
+    local active, page, controls, refreshed, commits
+    local SPECS = { { 265, "Affliction" }, { 266, "Demonology" }, { 267, "Destruction" } }
+
+    before_each(function()
+      active, controls, refreshed, commits = 2, {}, 0, 0
+      C_SpecializationInfo.GetSpecialization = function() return active end
+      C_SpecializationInfo.GetSpecializationInfo = function(index) return SPECS[index][1], SPECS[index][2], "", 1, "DAMAGER", 4 end
+      C_SpecializationInfo.GetNumSpecializationsForClassID = function() return 3 end
+      ns.Window = { Refresh = function() refreshed = refreshed + 1 end }
+      ns.GearCompareRows.Add = function(_, spec) controls.rows = spec end
+      local group = setmetatable({}, { __index = function(_, kind)
+        return function(_, spec) controls[type(spec) == "table" and spec.label or kind] = spec end
+      end })
+      page = { Group = function() return group end, Commit = function() commits = commits + 1 end }
+      ns.GearCompare.Enable()
+      ns.GearCompare.Pages(page)
+      page.OnOpen()
+    end)
+
+    it("opens on the played specialization and edits the chosen one only", function()
+      local own = ns.db.gearCompareSteps[266]
+      assert.equals(266, controls.Tabs.get())
+      local function Texts()
+        local texts = {}
+        for i, tab in ipairs(controls.Tabs.options) do texts[i] = controls.Tabs.text(tab):gsub("^|T.-|t ", "") end
+        return texts
+      end
+      assert.same({ "Affliction", "Demonology (now)", "Destruction" }, Texts())
+      controls.Tabs.set(265)
+      assert.same({ "Affliction", "Demonology (now)", "Destruction" }, Texts())
+      controls["Import or share"].set("Mastery > Crit > Haste > Versatility")
+      assert.equals("mastery", ns.db.gearCompareSteps[265][1].stat)
+      assert.equals("mastery", controls.rows.steps()[1].stat)
+      assert.equals(own, ns.db.gearCompareSteps[266])
+      assert.equals("Haste until 22% > Critical Strike > Mastery > Haste > Versatility", ns.GearCompare.OrderText())
+      page.OnOpen()
+      assert.equals(266, controls.Tabs.get())
+      assert.equals(own, controls.rows.steps())
+    end)
+
+    it("undoes the order of the chosen specialization", function()
+      controls.Tabs.set(265)
+      local before = controls["Import or share"].get()
+      controls["Import or share"].set("Mastery > Crit > Haste > Versatility")
+      controls.Tabs.set(267)
+      assert.is_false(controls.Undo.visible())
+      controls.Tabs.set(265)
+      controls.Undo.onClick()
+      assert.equals(before, controls["Import or share"].get())
+    end)
+
+    it("follows a change of specialization while it is open", function()
+      controls.Tabs.set(267)
+      commits, active = 0, 1
+      onEvent(nil, "PLAYER_SPECIALIZATION_CHANGED")
+      assert.equals(265, controls.Tabs.get())
+      assert.same({ 1, 1 }, { commits, refreshed })
+    end)
   end)
 
   it("shrinks a mark that is wider than the icon", function()

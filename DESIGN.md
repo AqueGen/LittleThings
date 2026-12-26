@@ -12,6 +12,7 @@ Colors, borders and spacing come from the LibVelvet-1.0 copy in `Libs/` (`Tokens
 - A page is built only from `UI/Widgets.lua` groups: Check, Dropdown, Slider, Input, Button, Note. A new control is added there, not inside a module.
 - One group per question the player has ("Where it shows", "How it counts"). The option used most stands first.
 - Labels start at the left edge, controls at 170, control width 220. A row with several fields (`GearCompareRows`) keeps its first control at 170 and stays under 554 px, the room in the narrowest window. A value the addon works out itself stands in the empty field in `muted`.
+- Settings kept once per specialization stand under a `Tabs` row (LibVelvet segments, icon and name, 548 px wide like the rows below, "(now)" on the one in use), with a note under it that says whose settings are shown.
 - A warning the player must read before using a page stands first in its group in `gold`.
 - The key fact stands in a visible hint line under the control in `muted`. The tooltip only adds detail.
 - Copy is short and plain: what the player sees, no internal terms.
