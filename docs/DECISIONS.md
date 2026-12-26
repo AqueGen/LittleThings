@@ -132,7 +132,7 @@ The old saved variables are still declared in the TOC and adopted once at login 
 
 **An unknown vault stays unknown.** Before the first `WEEKLY_REWARDS_UPDATE` a "no" from `HasAvailableRewards` can mean that the data is not here yet. A "yes" counts at once, a "no" only after the event, so no snapshot is overwritten by a guess.
 
-**The panel always waits 5 seconds after login.** Vault, currency and item data are late by different amounts, and one wait covers all three.
+**The panel always waits 5 seconds after the loading screen is gone.** `PLAYER_ENTERING_WORLD` comes earlier: on a live login the panel opened behind the loading screen and lost 10 of its 30 seconds. The picture can stay a few seconds after `LOADING_SCREEN_DISABLED` too, and no event tells when it is gone, so the 5 seconds count from this one. Vault, currency and item data are late by different amounts, and one wait covers all three.
 
 **It closes by itself 30 seconds after a login, with the count in the title row.** The owner asked for a visible timer. The count waits while the mouse is over the panel, so nobody loses it while reading. A panel opened by hand has no timer: the player asked for it.
 

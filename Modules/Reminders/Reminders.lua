@@ -157,15 +157,20 @@ local handlers = {}
 function handlers.PLAYER_ENTERING_WORLD(isInitialLogin)
     if isInitialLogin then
         pending = true
-        C_Timer.After(LOGIN_WAIT, function()
-            waited = true
-            if ns.IsOn(KEY) then SaveOwn() end
-            OpenAfterLogin()
-        end)
         return
     end
     SaveOwn()
-    if IsInInstance() then notice:Close() else OpenAfterLogin() end
+    if IsInInstance() then notice:Close() end
+end
+
+function handlers.LOADING_SCREEN_DISABLED()
+    if not pending then return end
+    if waited then return OpenAfterLogin() end
+    C_Timer.After(LOGIN_WAIT, function()
+        waited = true
+        if ns.IsOn(KEY) then SaveOwn() end
+        OpenAfterLogin()
+    end)
 end
 
 function handlers.WEEKLY_REWARDS_UPDATE()
