@@ -176,6 +176,21 @@ describe("GearCompare", function()
     assert.is_false(judge(link(2)))
   end)
 
+  it("explains bag items, which come with a guid and no hyperlink, and skips worn gear", function()
+    ns.GearCompare.Enable()
+    local equipped = false
+    C_Item.GetItemLinkByGUID = function(guid) return guid == "Item-1" and link(2) or nil end
+    C_Item.GetItemLocation = function() return { IsEquipmentSlot = function() return equipped end } end
+    onTooltip(GameTooltip, { guid = "Item-1", lines = {} })
+    assert.is_truthy(tip[1]:find("worse than what you wear", 1, true))
+
+    equipped = true
+    onTooltip(GameTooltip, { guid = "Item-1", hyperlink = link(2), lines = {} })
+    onTooltip(GameTooltip, { guid = SECRET, hyperlink = link(2), lines = {} })
+    onTooltip(GameTooltip, { guid = "", hyperlink = "", lines = {} })
+    assert.equals(3, #tip)
+  end)
+
   it("starts a new specialization from the player's own ratings", function()
     ns.db.gearCompareSteps = nil
     ns.GearCompare.Enable()

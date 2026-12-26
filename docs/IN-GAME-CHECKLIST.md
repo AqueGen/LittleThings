@@ -389,6 +389,7 @@ Switch on Better or worse gear (Character and loot). It is off by default. Set t
 - [ ] A better non-set piece that breaks a 2 or 4 piece bonus: amber with "!", the tooltip says "Takes off a set piece."
 - [ ] Trinkets: no mark until Trinkets is on. A piece with an Equip or Use effect: the tooltip says "Special effects are not counted."
 - [ ] Baganator: the mark stands in the bottom right corner; Icon Corners lists "LittleThings: better or worse gear". Disable Baganator, `/reload`: Blizzard's bags show it in the corner set on the page.
+- [ ] Baganator with 100+ items, first opening after `/reload`: every wearable cloth piece, ring, neck and cloak has a mark, not only the first rows. Hover one of them: the tooltip has the "LittleThings:" line.
 - [ ] A big difference (+24%!) stays inside the icon at every text size.
 - [ ] Switch the module off: every mark goes at once, vendor and bags.
 - [ ] **`/console taintLog 1`, buy an item, use and equip items from Blizzard's bags in combat: no LittleThings entries in `Logs/taint.log`, BugSack empty.**

@@ -71,6 +71,8 @@ end
 
 -- Enable runs at PLAYER_LOGIN, after every addon that is not load-on-demand,
 -- so Baganator is either loaded by now or not installed.
+-- isFast and never nil: Baganator retries nil and slow widgets from a queue, and one error there
+-- leaves every later item without marks. Each mark asks for a refresh itself when its item data arrives.
 local function RegisterCorner(mark)
     local corner = mark.corner
     if cornersRegistered[corner.id] or not (Baganator and Baganator.API and Baganator.API.RegisterCornerWidget) then
@@ -87,7 +89,7 @@ local function RegisterCorner(mark)
             widget:SetText(text)
             widget:SetTextColor(unpack(color))
         end
-        return on
+        return on == true
     end, function(itemButton)
         local text = itemButton:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
         if corner.text then
@@ -96,7 +98,7 @@ local function RegisterCorner(mark)
         end
         text.sizeFont = true
         return text
-    end, { corner = corner.corner or "bottom_left", priority = corner.priority })
+    end, { corner = corner.corner or "bottom_left", priority = corner.priority }, true)
 end
 
 function BagMarks.CornerActive(id)

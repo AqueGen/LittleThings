@@ -268,14 +268,24 @@ local function Headline(result)
     return string.format("%d%% %s than what you wear", math.floor(math.abs(result.percent) + 0.5), result.percent > 0 and "better" or "worse")
 end
 
+-- Items in bags come with a guid and often without a hyperlink. nil for worn gear.
+local function TooltipLink(data)
+    local guid, link = data and data.guid, data and data.hyperlink
+    if issecretvalue(guid) or issecretvalue(link) then return nil end
+    if guid and guid ~= "" then
+        local location = C_Item.GetItemLocation(guid)
+        if location and location:IsEquipmentSlot() then return nil end
+        link = C_Item.GetItemLinkByGUID(guid) or link
+    end
+    return link ~= "" and link or nil
+end
+
 local function OnTooltip(tooltip, data)
     if (tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip) or tooltip:IsForbidden() or not ns.IsOn(KEY) or not Options().tooltip then
         return
     end
-    local link, guid = data and data.hyperlink, data and data.guid
-    if not link or issecretvalue(link) or issecretvalue(guid) then return end
-    local location = guid and C_Item.GetItemLocation(guid)
-    if location and location:IsEquipmentSlot() then return end
+    local link = TooltipLink(data)
+    if not link then return end
 
     local result = Judge(link)
     if not result then return end
