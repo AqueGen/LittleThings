@@ -36,7 +36,7 @@ Off by default. Two bars of icons next to the character panel: your specializati
 
 ### Group finder
 
-One switch at the top of the Group finder page, on by default. While on, each of the tools below has its own switch on that page (all on except Key Scout) and its options, in two sections: Applicants, and Other tools (group keystones, sign-up roles, the Warcraft Logs link in player menus, Key Scout).
+One switch at the top of the Group finder page, on by default. While on, each of the tools below has its own switch on that page (all on except Key Scout and Group you joined) and its options, in two sections: Applicants, and Other tools (group keystones, sign-up roles, the group you joined, the Warcraft Logs link in player menus, Key Scout).
 
 **Warcraft Logs link.** Right-click a player - in a unit frame, chat, the guild roster or the group finder - and copy their Warcraft Logs page, opened on the Mythic+ season rather than the raid tab. Off leaves every menu exactly as Blizzard built it. `/wcl name-realm` works either way.
 
@@ -51,6 +51,8 @@ One switch at the top of the Group finder page, on by default. While on, each of
 **Group keystones.** A list beside the group creation screen shows the keystones your group shares through LibKeystone (DBM, BigWigs, EllesmereUI and others carry it), yours first. It only shows: the game lets only its own code fill in a listing, and every addon that picked the dungeon or the playstyle for you got the listing blocked on 12.x (this one included, until 2026-10-11), so the dungeon, the difficulty and the title stay yours to pick.
 
 **Sign-up role icons.** Small tank, healer and damage icons at the top of the premade group search show the roles you sign up with, and one click switches a role. These are the Dungeon Finder roles: Blizzard's sign-up dialog starts from them, and addons that sign up in one click or skip the dialog use them as they are, so a role left over from another spec shows here before you apply. Roles your class cannot play are not shown.
+
+**Group you joined.** Off by default. When you join a Mythic+ group from the group finder, a small card shows the dungeon, the group's title and your role, with a button that casts the dungeon's portal if you have learned it. One line in chat says the same, and only you see it. The card opens out of combat and closes when you enter the dungeon or leave the group; `/lt group` shows it again until you leave the group or reload the UI. The game does not let an addon change the portal button in combat, so it hides there. The list of portals belongs to the current season; for a dungeon that is not in it the card comes without a button. Move the panels lets you place the card.
 
 ### Equipment set slots
 
@@ -143,6 +145,7 @@ Off by default. The page has Graphics, Memory and Addons sections.
 - `/lt format`, `/lt snap` - toggle one damage meter feature
 - `/lt best` - the pieces to change, from your bags and bank
 - `/lt reminders` - what waits for you, out of combat
+- `/lt group` - the Mythic+ group you joined and its portal, out of combat
 - `/lt cpu` - the addon performance table, also in combat
 - `/lt diag` - what the addon sees, per meter window; useful when reporting a bug
 - `/lt probe` - what the API says about Secret values right now

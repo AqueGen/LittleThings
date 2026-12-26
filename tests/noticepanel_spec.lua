@@ -75,4 +75,14 @@ describe("NoticePanel", function()
     assert.same({ x = 0, y = -120 }, place)
     assert.same({ "TOP", UIParent, "TOP", 0, -120 }, notice.frame.points[1])
   end)
+
+  it("tells its module about every placing and closing", function()
+    local calls = {}
+    local own = ns.NoticePanel.New({ id = "other", name = "Other", width = 340, place = function() return place end,
+      sample = function() end, onPlace = function() calls[#calls + 1] = "place" end, onClose = function() calls[#calls + 1] = "close" end })
+    own:Open()
+    spec.reset()
+    close.scripts.OnClick()
+    assert.same({ "place", "place", "close" }, calls)
+  end)
 end)

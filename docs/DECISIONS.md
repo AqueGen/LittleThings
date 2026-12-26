@@ -139,3 +139,19 @@ The old saved variables are still declared in the TOC and adopted once at login 
 **The track and currency ids are a season table** in `Modules/Reminders/RemindersRules.lua`. Update it with each new season; an unknown track gives no line.
 
 **`UI/NoticePanel.lua` is shared** by small panels that open by themselves. A panel registered with its switch key takes part in Move panels before it was ever shown. It is not in `UISpecialFrames`, so Esc does not close it: Blizzard hides every frame of that list on each loading screen and when a centre window such as the Great Vault opens (`UIParentPanelManager.lua:1172`), and the reminder would be gone before it was read.
+
+## Group you joined (2026-12-26)
+
+**The portal button is not on the card.** A button that casts is protected, and protection spreads to its parent and to every frame it is anchored to. A card that holds it could not be closed in combat. The button sits in its own frame on `UIParent` with the card's size, place and screen clamping, so both land on the same spot without an anchor between them. The card draws a still picture under it.
+
+**A state driver hides the button in combat and outside a group.** Everything else on it (spell, place, taking it away) runs out of combat only. After a fight `PLAYER_REGEN_ENABLED` removes the driver of a closed card before the driver's next update (`SecureStateDriver.lua` acts in `OnUpdate`), so an old portal does not come back.
+
+**Being in a group is not the join.** With friends you are already in a party when the application is accepted. The card waits for `GROUP_JOINED` or `LFG_LIST_JOINED_GROUP` within 60 seconds of the accepted invitation. An earlier join counts only up to 2 seconds before it, because the order of the events is not documented; a longer window took the friend's party itself for the join.
+
+**Leaving the old party does not close the card.** When a whole party moves to a new group, `GROUP_LEFT` for the old one can come after the join. Both events name the party, so a `GROUP_LEFT` for the party you came with is ignored.
+
+**An unreadable listing is read again.** `GetSearchResultInfo` is hidden while the game restricts chat data, which can be the case in the dungeon you have just finished. The invitation is kept and read on the next group or zone event.
+
+**The group's title is protected text.** It is shown and joined into the chat line, never compared, measured or cut. The card has fixed line heights for that reason, and a long title is cut by the font string itself.
+
+**The portals are a season table** in `Modules/JoinedGroup/JoinedGroupRules.lua` (instance map to spell). Update it with each new season; a dungeon without a row gives a card without a button.

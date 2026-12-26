@@ -11,6 +11,7 @@ ns.defaults = {
     summarySite = false,
     partyKeys = true,
     signUpRoles = true,
+    joinedGroup = false,
     logLink = true,
     journalLoot = true,
     performance = false,
@@ -50,6 +51,7 @@ ns.MODULES = {
     { key = "classFilter", parent = "groupFinder", label = "Applicant filter panel", section = "Applicants", live = true, hint = "Filter applicants by class, role and item level", tooltip = "A filter panel beside the group finder while you look through applicants. It shows classes with counts, roles and a minimum item level. In 5-player listings it also offers only the roles your group still needs, and Bloodlust or battle res. Applicants who fail are dimmed. In a Mythic+ listing with Sort Mythic+ applicants on, they go below the rest. Everything on the panel is saved per character." },
     { key = "partyKeys", parent = "groupFinder", label = "Group keystones", section = "Other tools", live = true, hint = "List the keystones your group shares", tooltip = "A list beside the group creation screen. It shows the keystones your group shares, yours first. It needs players running DBM, BigWigs or another addon with LibKeystone. The list only shows. The game lets only its own code fill in a listing, so the dungeon, difficulty and title stay yours to pick." },
     { key = "signUpRoles", parent = "groupFinder", label = "Sign-up role icons", section = "Other tools", live = true, hint = "Pick your sign-up roles on the search panel", tooltip = "Tank, healer and damage icons at the top of the premade group search. They show the roles you sign up with. These are the Dungeon Finder roles, which one-click sign-up addons read too. Click an icon to switch that role." },
+    { key = "joinedGroup", parent = "groupFinder", label = "Group you joined", section = "Other tools", live = true, hint = "Show which Mythic+ group you joined, with its portal", tooltip = "A card when you join a Mythic+ group from the group finder: the dungeon, the group's title, your role and a button for the dungeon's portal if you have learned it. One line in chat says the same, only you see it. The card closes when you enter the dungeon or leave the group. /lt group shows it again. The portal button hides in combat." },
     { key = "logLink", parent = "groupFinder", label = "Warcraft Logs link in player menus", section = "Other tools", live = true, hint = "Copy a player's Warcraft Logs page from menus", tooltip = "Right-click a player anywhere to copy their Warcraft Logs page, opened on the Mythic+ season. Off leaves every menu exactly as Blizzard built it. The /wcl command works either way." },
     { key = "summarySite", parent = "groupFinder", label = "Key Scout", section = "Other tools", live = true, hint = "Open applicant comparisons on the Key Scout website", tooltip = "Links to the Key Scout summary site (aquegen-hub.vercel.app/scout). A Compare applicants button on your listing copies a compare page link. The page ranks every Mythic+ applicant by their logs and by what their class adds to the group, and shows the best group for your open slots. Player menus get a Summary page entry. Paste a link into the browser, or press Open link from clipboard on an open page. The site uses your own Warcraft Logs API key, saved on the site." },
     { key = "groupLeader", group = "Party and raid", label = "Group leader icons", live = true, hint = "Mark the group leader and raid assistants", tooltip = "A crown on the group leader and an assistant icon on raid assistants. Shown on Blizzard's party and raid frames." },
@@ -527,10 +529,12 @@ local function HandleSlashCommand(input)
         ns.BestGear.Toggle()
     elseif command == "reminders" then
         ns.Reminders.Open()
+    elseif command == "group" then
+        ns.JoinedGroup.Reopen()
     elseif command == "move" or command == "unlock" then
         ns.PanelMove.Toggle()
     elseif not meter then
-        ns.Print("commands: best, cpu, gear, move, reminders. The damage meter module is off, its commands are not available")
+        ns.Print("commands: best, cpu, gear, group, move, reminders. The damage meter module is off, its commands are not available")
     elseif command == "probe" then
         ns.Probe()
     elseif command == "diag" then
@@ -541,7 +545,7 @@ local function HandleSlashCommand(input)
         ns.db[command] = not ns.db[command]
         ns.Print(command .. ": " .. tostring(ns.db[command]))
     else
-        ns.Print("commands: best, cpu, gear, move, reminders, diag, probe, taint, format, snap")
+        ns.Print("commands: best, cpu, gear, group, move, reminders, diag, probe, taint, format, snap")
     end
 end
 

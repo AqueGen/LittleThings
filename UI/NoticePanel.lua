@@ -8,6 +8,7 @@ local NoticePanel = {}
 ns.NoticePanel = NoticePanel
 
 local HEAD, PAD = 32, 12
+NoticePanel.HEAD, NoticePanel.PAD = HEAD, PAD
 local START = { x = 0, y = -120 }
 
 -- Title, close button and body, shared by the panel on screen and its samples in the settings
@@ -34,6 +35,7 @@ end
 
 -- Not in UISpecialFrames: Blizzard hides those on every loading screen and when a centre window such as the Great Vault opens
 -- spec: id (the module's switch key), name, width, place() for the saved { x, y }, sample() to fill the body in Move panels
+-- optional: onPlace() after every placing, onClose() after every closing
 function NoticePanel.New(spec)
     ns.ApplyDefaults(spec.place(), START)
     local notice, open = {}, false
@@ -49,6 +51,7 @@ function NoticePanel.New(spec)
         local place = spec.place()
         frame:ClearAllPoints()
         frame:SetPoint("TOP", UIParent, "TOP", place.x, place.y)
+        if spec.onPlace then spec.onPlace() end
     end
 
     function notice:SetBodyHeight(height)
@@ -69,6 +72,7 @@ function NoticePanel.New(spec)
     function notice:Close()
         open = false
         frame:Hide()
+        if spec.onClose then spec.onClose() end
     end
 
     function notice:SetMoving(on)
