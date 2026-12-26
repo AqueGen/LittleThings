@@ -12,6 +12,7 @@ local GearCompare = {}
 
 local KEY = "gearCompare"
 local REFRESH_DELAY = 0.3
+local TABS_W = 548
 local CORNER_ID = "littlethings_gear_compare"
 local DEFAULTS = { vendor = true, bags = true, tooltip = true, worse = true, trinkets = false,
     style = "percent", corner = "bottomleft", size = 13, same = 1, top = 90, low = 50 }
@@ -86,8 +87,8 @@ local function Read()
     return now
 end
 
-local function Guides()
-    return Import.Guides(ClassCodexSource, select(2, UnitClass("player")), (Spec()))
+local function Guides(specID)
+    return Import.Guides(ClassCodexSource, select(2, UnitClass("player")), specID)
 end
 
 -- What the player wears most of is no advice, so the order made from it stays marked as a guess.
@@ -103,7 +104,7 @@ local function Steps(specID)
     if not saved[specID] then
         local now = readings or Read()
         if not now then return nil end
-        local guide = Guides()[1]
+        local guide = Guides(specID)[1]
         saved[specID] = guide and guide.steps or GuessedSteps(now.rating)
     end
     return saved[specID]
@@ -368,6 +369,7 @@ end
 
 local function OnEvent(_, event)
     if not ns.IsOn(KEY) then return end
+    if event == "PLAYER_SPECIALIZATION_CHANGED" then GearCompare.OnSpec() end
     if event == "GET_ITEM_INFO_RECEIVED" then
         if not incomplete then return end
         incomplete = false
@@ -447,12 +449,32 @@ end
 
 local replaced = {}
 local unread = false
+local orderPage, viewed
+
+-- The specialization whose order the page shows
+local function Viewed()
+    return viewed or (Spec())
+end
+
+local function ViewedSteps()
+    local specID = Viewed()
+    return specID and Steps(specID) or {}
+end
+
+local function View(specID)
+    viewed, unread = specID, false
+end
+
+local function ViewCurrent()
+    if orderPage then orderPage:Commit() end
+    View((Spec()))
+end
 
 -- Keeps the order it replaces, for Undo
 local function Replace(steps)
-    local specID = Spec()
+    local specID = Viewed()
     if not specID then return end
-    local old = CurrentSteps()
+    local old = ViewedSteps()
     if Import.Write(old) == Import.Write(steps) then return end
     replaced[specID] = old
     ns.db.gearCompareSteps[specID] = steps
@@ -467,8 +489,8 @@ end
 
 local picked
 local function CurrentGuide()
-    local now, first = Import.Write(CurrentSteps()), nil
-    for _, guide in ipairs(Guides()) do
+    local now, first = Import.Write(ViewedSteps()), nil
+    for _, guide in ipairs(Guides(Viewed())) do
         if Import.Write(guide.steps) == now then
             if guide.name == picked then return picked end
             first = first or guide.name
@@ -477,10 +499,12 @@ local function CurrentGuide()
     return first or "own"
 end
 
+-- What your stats reach now. They belong to the specialization you play, so another one has nothing to say.
 local function Goals()
-    local now, ranks = readings or Read(), Rules.Ranks(CurrentSteps())
-    local steps, names, lines = CurrentSteps(), StatNames(), {}
+    local now, ranks = readings or Read(), Rules.Ranks(ViewedSteps())
+    local steps, names, lines = ViewedSteps(), StatNames(), {}
     if #steps == 0 then return "Your stats are hidden right now. Open this page out of combat." end
+    if Viewed() ~= Spec() then return "" end
     for i, step in ipairs(steps) do
         if step.goal and now then
             local rating = Rules.IsRating(step.goal)
@@ -496,7 +520,41 @@ local function Goals()
     return table.concat(lines, "\n")
 end
 
+function GearCompare.OnSpec()
+    if not orderPage then return end
+    ViewCurrent()
+    ns.Window.Refresh()
+end
+
+local function SpecTabs()
+    local tabs = {}
+    for index = 1, C_SpecializationInfo.GetNumSpecializationsForClassID((select(3, UnitClass("player")))) do
+        local id, name, _, icon = C_SpecializationInfo.GetSpecializationInfo(index)
+        tabs[index] = { value = id, name = name or "", icon = icon or 0 }
+    end
+    return tabs
+end
+
+local function TabText(tab)
+    local text = string.format("|T%d:14:14:0:0:64:64:5:59:5:59|t %s", tab.icon, tab.name)
+    return tab.value == Spec() and text .. " (now)" or text
+end
+
+local function SpecNote(tabs)
+    local id, name = Spec()
+    if not id then return "Each specialization keeps its own order." end
+    if Viewed() == id then return "You play this specialization now. Each one keeps its own order, and the marks follow the one you play." end
+    for _, tab in ipairs(tabs) do
+        if tab.value == Viewed() then return string.format("You play %s now. This order takes over when you switch to %s.", name, tab.name) end
+    end
+    return ""
+end
+
 function GearCompare.Pages(page)
+    orderPage = page
+    page.OnOpen = ViewCurrent
+    ViewCurrent()
+
     local best = page:Group("Best gear from what you have")
     best:Button({ label = "Show the list", width = 180, tooltip = "Looks at what you wear, your bags and your bank as one set. /lt best opens it too.",
         onClick = function() ns.BestGear.Toggle() end })
@@ -504,19 +562,22 @@ function GearCompare.Pages(page)
 
     local order = page:Group("Stat order")
     order:Note({ color = T.gold, text = "Do not follow any order blindly: it is common advice, not an answer for your character. Simulate first. Only a simulation (Raidbots Top Gear, SimulationCraft) shows what is better for you." })
+    local tabs = SpecTabs()
+    order:Tabs({ options = tabs, width = TABS_W, text = TabText, get = Viewed, set = View, visible = function() return #tabs > 1 end })
+    order:Note({ text = function() return SpecNote(tabs) end, visible = function() return #tabs > 1 end })
     order:Note({ text = "This order is a guess: the stats you have most of come first. Pick a ready order, paste a guide's line or set your own.",
-        color = Look.COLORS.caution, visible = function() return CurrentSteps().guess == true end })
+        color = Look.COLORS.caution, visible = function() return ViewedSteps().guess == true end })
     order:Dropdown({ label = "Ready order", hint = "Guide orders from the installed addon Class Codex",
-        tooltip = "Replaces the order below with a guide's order for your specialization. Class Codex carries them and updates them; LittleThings only reads them.",
-        visible = function() return #Guides() > 0 end,
+        tooltip = "Replaces the order below with a guide's order for the specialization chosen above. Class Codex carries them and updates them; LittleThings only reads them.",
+        visible = function() return #Guides(Viewed()) > 0 end,
         options = function()
             local list = { { value = "own", text = "My own order" } }
-            for _, guide in ipairs(Guides()) do list[#list + 1] = { value = guide.name, text = guide.name } end
+            for _, guide in ipairs(Guides(Viewed())) do list[#list + 1] = { value = guide.name, text = guide.name } end
             return list
         end,
         get = CurrentGuide,
         set = function(name)
-            for _, guide in ipairs(Guides()) do
+            for _, guide in ipairs(Guides(Viewed())) do
                 if guide.name == name then
                     picked = name
                     Replace(guide.steps)
@@ -526,21 +587,21 @@ function GearCompare.Pages(page)
     order:Input({ label = "Import or share", width = 340, selectAll = true,
         hint = "Paste a guide's line or a Pawn string and press Enter. Copy it to share",
         tooltip = "Reads text such as Haste until 22% > Critical Strike = Mastery > Versatility, in English or your game's language, and Pawn strings with their weights. It replaces the order below.",
-        get = function() return Import.Write(CurrentSteps()) end,
+        get = function() return Import.Write(ViewedSteps()) end,
         set = ImportText })
     order:Note({ text = "No stat found in that text. The order stays as it was.", color = Look.COLORS.worse, visible = function() return unread end })
-    Rows.Add(order, { steps = CurrentSteps, names = StatNames,
-        weights = function() return Rules.Weights(CurrentSteps(), Options().top, Options().low) end,
+    Rows.Add(order, { steps = ViewedSteps, names = StatNames,
+        weights = function() return Rules.Weights(ViewedSteps(), Options().top, Options().low) end,
         changed = function()
             unread = false
-            CurrentSteps().guess = nil
+            ViewedSteps().guess = nil
             Changed()
         end })
-    order:Button({ label = "Add a stat", width = 180, visible = function() return #CurrentSteps() > 0 and #CurrentSteps() < Rules.MAX_STEPS end,
+    order:Button({ label = "Add a stat", width = 180, visible = function() return #ViewedSteps() > 0 and #ViewedSteps() < Rules.MAX_STEPS end,
         tooltip = "Adds a place at the end. A stat can stand many times: until a percent or a rating first, later again.",
         onClick = function()
-            Rules.AddStep(CurrentSteps(), "vers")
-            CurrentSteps().guess = nil
+            Rules.AddStep(ViewedSteps(), "vers")
+            ViewedSteps().guess = nil
             Changed()
         end })
     order:Note({ text = Goals, visible = function() return Goals() ~= "" end })
@@ -550,9 +611,9 @@ function GearCompare.Pages(page)
             local now = Read()
             if now then Replace(GuessedSteps(now.rating)) end
         end })
-    order:Button({ label = "Undo", width = 180, visible = function() return replaced[Spec() or 0] ~= nil end,
+    order:Button({ label = "Undo", width = 180, visible = function() return replaced[Viewed() or 0] ~= nil end,
         tooltip = "Brings back the order from before the last import, ready order or start over.",
-        onClick = function() Replace(replaced[Spec()]) end })
+        onClick = function() Replace(replaced[Viewed()]) end })
 
     local where = page:Group("Where it shows")
     where:Check(Option("vendor", { label = "Vendor", hint = "Marks on gear a vendor sells" }))

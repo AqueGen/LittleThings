@@ -239,6 +239,7 @@ local function BindInput(group, box, spec)
         Commit(self)
         self:ClearFocus()
     end)
+    box:HookScript("OnEditFocusGained", function(self) group.page.editing = self end)
     box:HookScript("OnEditFocusLost", Commit)
     box:SetScript("OnEscapePressed", function(self)
         self:SetText(spec.get() or "")
@@ -247,6 +248,23 @@ local function BindInput(group, box, spec)
 end
 
 Widgets.BindInput = BindInput
+
+-- One set of controls below for several owners, such as one per specialization. A field still being typed in is saved to the old owner.
+function Group:Tabs(spec)
+    local group = self
+    local holder = CreateFrame("Frame", nil, self.frame)
+    holder:SetSize(spec.width, 32)
+    local tabs = UI.Segments(holder, spec.options, spec.width, 26, function(value)
+        group.page:Commit()
+        spec.set(value)
+        group.page:Refresh()
+    end)
+    tabs:SetPoint("BOTTOMLEFT")
+    self:Add(holder, 32, function()
+        for index, button in ipairs(tabs.buttons) do button.label:SetText(spec.text(spec.options[index])) end
+        tabs:Select(spec.get())
+    end, spec.visible)
+end
 
 function Group:Dropdown(spec)
     local group = self
@@ -532,6 +550,11 @@ function Page:Refresh()
     end
     self.frame:SetHeight(math.max(total, 1))
     self.frame:GetParent():SetHeight(math.max(total, 1))
+end
+
+-- Saves the field that is still being typed in
+function Page:Commit()
+    if self.editing and self.editing:HasFocus() then self.editing:ClearFocus() end
 end
 
 function Page:Fail()

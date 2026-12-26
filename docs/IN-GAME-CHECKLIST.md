@@ -385,6 +385,8 @@ Switch on Better or worse gear (Character and loot). It is off by default. Set t
 - [ ] Undo after an import, a ready order and Start over brings the previous order back.
 - [ ] Change the order, a percent or a slider with the vendor open: the marks change at once.
 - [ ] Equip a piece: marks update without reopening the bags. Change specialization: the page shows the other order and the marks change.
+- [ ] Stat order has one tab per specialization with its icon, and the page opens on the one you play. Set another order on another tab: the marks do not change. Switch to that specialization: the page jumps to its tab and the marks change.
+- [ ] Type a number into until, do not press Enter, click another tab: the number is saved on the first tab and not on the second.
 - [ ] Two rings: compared with the weaker one. A two-hander while wearing a one-hander and an off-hand: against both. A one-hander while wearing a two-hander: no mark.
 - [ ] A better non-set piece that breaks a 2 or 4 piece bonus: amber with "!", the tooltip says "Takes off a set piece."
 - [ ] Gear of a lower item level with better stats for your order: a white "?", never green, and the tooltip names the item level difference and says to simulate. With "Worse and equal gear too" off that mark is hidden.

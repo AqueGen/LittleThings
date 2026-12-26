@@ -399,6 +399,7 @@ function Window.Show(key)
     current = key
     Layout()
     local page = pages[key] or BuildPage(key)
+    if page.OnOpen then page.OnOpen() end
     page.frame:Show()
     frame:Show()
     PaintUnlock()
