@@ -65,7 +65,7 @@ describe("Reminders", function()
       Print = function(text) printed[#printed + 1] = text end,
       RegisterModule = function(_, m) module = m end,
       ApplyDefaults = function(t, d) for k, v in pairs(d) do if t[k] == nil then t[k] = v end end end,
-      Widgets = { FLAT = {}, THEME = { bg = {}, border = {}, gold = {}, text = {} }, Button = function(p) return Frames.new(p) end },
+      Widgets = { FLAT = {}, THEME = { bg = {}, border = {}, gold = {}, text = {}, muted = {} }, Button = function(p) return Frames.new(p) end },
       PanelDock = { GhostDrag = function() return {} end },
       PanelMove = { Register = function(_, spec) state.move = spec end },
     }
@@ -219,6 +219,21 @@ describe("Reminders", function()
     state.combat = false
     module.Open()
     assert.is_true(shown())
+  end)
+
+  it("closes by itself after login, but stays when it is opened by hand", function()
+    state.vault = true
+    fire("PLAYER_ENTERING_WORLD", true, false)
+    run()
+    local frame = state.panel.frame
+    function frame:IsMouseOver() return false end
+    frame.scripts.OnUpdate(frame, 29)
+    assert.is_true(shown())
+    frame.scripts.OnUpdate(frame, 1)
+    assert.is_false(shown())
+    module.Open()
+    assert.is_true(shown())
+    assert.is_nil(frame.scripts.OnUpdate)
   end)
 
   it("offers Move panels with samples before the first reminder", function()

@@ -11,7 +11,7 @@ local HEAD, PAD = 32, 12
 NoticePanel.HEAD, NoticePanel.PAD = HEAD, PAD
 local START = { x = 0, y = -120 }
 
--- Title, close button and body, shared by the panel on screen and its samples in the settings
+-- Title, countdown, close button and body, shared by the panel on screen and its samples in the settings
 function NoticePanel.Skin(frame, name, width)
     frame:SetWidth(width)
     frame:SetBackdrop(Widgets.FLAT)
@@ -23,10 +23,17 @@ function NoticePanel.Skin(frame, name, width)
     title:SetText(name)
     local close = Widgets.Button(frame, "X", 22)
     close:SetPoint("TOPRIGHT", -3, -3)
+    local countdown = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    countdown:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    countdown:SetTextColor(unpack(T.muted))
     local body = CreateFrame("Frame", nil, frame)
     body:SetPoint("TOPLEFT", PAD, -HEAD)
     body:SetSize(width - 2 * PAD, 1)
-    return body, close
+    return body, close, countdown
+end
+
+function NoticePanel.CountdownText(seconds)
+    return ("Closes in %d s"):format(math.ceil(seconds))
 end
 
 function NoticePanel.Height(bodyHeight)
@@ -38,13 +45,13 @@ end
 -- optional: onPlace() after every placing, onClose() after every closing
 function NoticePanel.New(spec)
     ns.ApplyDefaults(spec.place(), START)
-    local notice, open = {}, false
+    local notice, open, moving, left = {}, false, false, nil
     local frameName = "LittleThingsNotice_" .. spec.id
     local frame = CreateFrame("Frame", frameName, UIParent, "BackdropTemplate")
     frame:Hide()
     frame:SetFrameStrata("HIGH")
     frame:SetClampedToScreen(true)
-    local body, close = NoticePanel.Skin(frame, spec.name, spec.width)
+    local body, close, countdown = NoticePanel.Skin(frame, spec.name, spec.width)
     notice.frame, notice.body = frame, body
 
     local function Place()
@@ -63,19 +70,30 @@ function NoticePanel.New(spec)
         return open
     end
 
-    function notice:Open()
-        open = true
+    local function Tick(_, elapsed)
+        if moving or frame:IsMouseOver() then return end
+        left = left - elapsed
+        if left <= 0 then notice:Close() else countdown:SetText(NoticePanel.CountdownText(left)) end
+    end
+
+    function notice:Open(seconds)
+        open, left = true, seconds
+        countdown:SetText(seconds and NoticePanel.CountdownText(seconds) or "")
+        frame:SetScript("OnUpdate", seconds and Tick or nil)
         Place()
         frame:Show()
     end
 
     function notice:Close()
         open = false
+        countdown:SetText("")
+        frame:SetScript("OnUpdate", nil)
         frame:Hide()
         if spec.onClose then spec.onClose() end
     end
 
     function notice:SetMoving(on)
+        moving = on
         if on then
             if not open then spec.sample() end
             Place()

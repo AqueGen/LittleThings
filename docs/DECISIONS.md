@@ -134,6 +134,8 @@ The old saved variables are still declared in the TOC and adopted once at login 
 
 **The panel always waits 5 seconds after login.** Vault, currency and item data are late by different amounts, and one wait covers all three.
 
+**It closes by itself 30 seconds after a login, with the count in the title row.** The owner asked for a visible timer. The count waits while the mouse is over the panel, so nobody loses it while reading. A panel opened by hand has no timer: the player asked for it.
+
 **No price per rank.** The game gives the price only at the upgrade vendor, so the line names pieces and crests and does not say how many ranks they buy.
 
 **The track and currency ids are a season table** in `Modules/Reminders/RemindersRules.lua`. Update it with each new season; an unknown track gives no line.
