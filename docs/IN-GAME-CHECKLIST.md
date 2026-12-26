@@ -83,7 +83,7 @@ Needs two Edit Mode layouts whose damage meter sits in a different place, and wh
 
 - [ ] `/lt` opens the window; `/lt` again while open keeps it open on the same page. Esc and the X close it. Game > Options > AddOns > LittleThings shows a short page with Open LittleThings, which closes the game's options and opens the window. The damage meter gear menu's LittleThings settings opens the Damage meter page.
 - [ ] The menu shows Group finder (Group finder), Party and raid (Group leader icons, Party frames when solo, Raid marker panel, Group chat on Enter), Combat (Save indicator, Battle res guard, Damage meter, Meter windows), Character and loot (Character panel, Journal loot, Gear in bags), System (Performance). Switched-off modules are grey but open their page, which shows only the switch and the description; Meter windows instead shows a note asking to switch the Damage meter module on.
-- [ ] Drag by the title moves the window, the corner grip resizes it, it never goes below 790x530 and never changes size by itself; the grip stays under the cursor. Position and size are the same after /reload.
+- [ ] Drag by the title moves the window, the corner grip resizes it, it never goes below 790x560 and never changes size by itself; the grip stays under the cursor. Position and size are the same after /reload.
 - [ ] Every page's controls do what the old Blizzard pages did: damage meter behaviour, layer, the two Blizzard switches, the Meter windows rows; both character panel bars; journal loot icons and loot spec buttons; group finder sections with their own switches; Memory, Graphics and Addons buttons. Values changed elsewhere (filter panel, /lt format) show on the page when it is opened again.
 - [ ] Changing Mythic+ sort by, Sort Mythic+ applicants or Damage meter offers a reload, as before.
 - [ ] Enter combat with the window open: module switches, the Blizzard meter switches, Graphics buttons, Collect garbage and the Meter windows size / match controls go grey; everything else still works; after combat they come back. Open the window in combat with /lt: it opens.
@@ -439,3 +439,18 @@ Switch on Ask before leaving (Party and raid). It is off by default.
 - [ ] With the window open, get removed from the group or finish the key: the window closes.
 - [ ] Switch the module off: both controls leave at once, no reload.
 - [ ] **In combat, and after a Stay: a target marker and Set Focus from the same menu still work, no `ADDON_ACTION_BLOCKED`, BugSack empty.**
+
+## 28. Do not forget
+
+Switch on Do not forget (Character and loot). It is off by default.
+
+- [ ] Log out and in with something waiting: the panel opens about 5 seconds after the loading screen, once. A second login shows it again; a `/reload` and a loading screen do not.
+- [ ] Note when `WEEKLY_REWARDS_UPDATE` comes after a login (`/etrace`). If it never comes, a character without a waiting reward is not saved for the others.
+- [ ] Log in inside a dungeon, and in combat: nothing opens there, it opens once after you leave.
+- [ ] The vault line stands while a reward waits. Take the reward with the panel up: the line goes away.
+- [ ] The crest line: the number of pieces and the crests match the upgrade vendor for each track, a finished piece (6/6) is not counted. Upgrade a piece with the panel up: the numbers follow.
+- [ ] The bonus roll line matches the currency tab.
+- [ ] Log in to a second character with the module on: the first one stands in its list if its vault waits, with the right day. Two characters with one name on two realms are two lines.
+- [ ] The four icons (vault chest, crest, bonus roll, class) are drawn.
+- [ ] Move the panels: the panel shows samples also when nothing waits, moves, keeps its place after `/reload`, and Reset positions puts it at the top centre. Enter combat with it open: it closes.
+- [ ] The X closes it. Opening the Great Vault, or a portal to another zone, leaves it open. `/lt reminders` in combat prints one line and opens nothing.

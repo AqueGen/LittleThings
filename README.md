@@ -76,6 +76,17 @@ The percent compares the stats of two items. It is not damage or healing: by def
 
 Marks show at the vendor, in Blizzard's bags and in Baganator, where it is a corner widget, "LittleThings: better or worse gear", that you can move or turn off under Icon Corners on the Icons tab of Baganator's settings. The page sets where they show, the corner, the text size, percent or only plus and minus, and whether worse gear is marked at all.
 
+### Do not forget
+
+Off by default. A small panel once after you log in, only when something waits:
+
+- a reward in the Great Vault;
+- crests you hold for worn gear below its top rank, per upgrade track;
+- bonus rolls you have not used;
+- a vault on another character. Only characters you logged in to with the module on are known, so the line says when each was last seen. A character that unlocked a slot counts as "probably waiting" after the weekly reset. Characters not seen for 28 days leave the list.
+
+Each line has its own switch. The panel never opens by itself in combat, in an instance or after a `/reload`; if you log in there, it opens once you are out. It closes in combat and when you enter an instance. `/lt reminders` opens it by hand, and Move the panels lets you place it. Crests and bonus rolls belong to the current season.
+
 ### Gear in bags
 
 One page for the two bag marks below, each with its own switch. The page switch is on by default and turns both off at once.
@@ -131,6 +142,7 @@ Off by default. The page has Graphics, Memory and Addons sections.
 - `/lt` (or `/littlethings`, `/dmc`) - the settings window
 - `/lt format`, `/lt snap` - toggle one damage meter feature
 - `/lt best` - the pieces to change, from your bags and bank
+- `/lt reminders` - what waits for you, out of combat
 - `/lt cpu` - the addon performance table, also in combat
 - `/lt diag` - what the addon sees, per meter window; useful when reporting a bug
 - `/lt probe` - what the API says about Secret values right now

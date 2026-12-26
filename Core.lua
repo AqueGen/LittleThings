@@ -27,6 +27,7 @@ ns.defaults = {
     setSlots = false,
     setSlotsIgnoreAll = false,
     gearCompare = false,
+    reminders = false,
     bagGear = true,
     lowLevelGear = false,
     warbandGear = false,
@@ -64,6 +65,7 @@ ns.MODULES = {
     { key = "setSlots", group = "Character and loot", label = "Equipment set slots", live = true, hint = "Choose the slots a set changes, one by one or all at once", tooltip = "While you name a new equipment set or have one selected, every slot on the character panel gets a mark: click it to include or ignore the slot. Ignored slots go dark. Two buttons above the weapons include or ignore all slots. New sets can start with every slot ignored. A new set keeps the slots you picked." },
     { key = "journalLoot", group = "Character and loot", label = "Journal loot", live = true, hint = "Show which specs each journal item drops for", tooltip = "Icons on every loot row of the Adventure Guide. Each shows which specializations the item drops for." },
     { key = "gearCompare", group = "Character and loot", label = "Better or worse gear", live = true, hint = "Show on the icon if gear beats what you wear", tooltip = "A percent on gear at a vendor and in your bags: green is better than what you wear in that slot, red is worse. It counts your main stat and your own order of secondary stats, set per specialization, such as Haste until 22%, then Critical Strike, then Mastery. Works with Blizzard's bags and Baganator. With any other bag addon, read the line in the item tooltip." },
+    { key = "reminders", group = "Character and loot", label = "Do not forget", live = true, hint = "After login, show what is waiting for you", tooltip = "A small panel once after you log in, only when something waits: a Great Vault reward, crests for gear you wear, unused bonus rolls, or a vault on another character. It never opens by itself in combat or in an instance. Open it with /lt reminders when you are out of combat." },
     { key = "bagGear", group = "Character and loot", label = "Gear in bags", live = true, hint = "Mark worse or Warbound gear in your bags", tooltip = "Marks on gear in your bags. Low level gear marks pieces on a lower upgrade track than what you wear in that slot. Warband gear marks pieces that are Warbound until equipped. Each has its own switch below." },
     { key = "lowLevelGear", parent = "bagGear", section = "Bag marks", label = "Low level gear", live = true, hint = "Mark bag gear below what you wear", tooltip = "Marks gear in your bags on a lower upgrade track than what you wear in that slot. It never marks Myth-track items, uncollected appearances, tier pieces, trinkets, weapons or items not yet bound. It shows as a tooltip line under any bag addon and a red cross on Blizzard's bags. In Baganator it shows \"Low\" in the bottom left icon corner, under the equipment set mark, from the corner widget \"LittleThings: low level gear\". Move it or turn it off under Icon Corners on the Icons tab of Baganator's settings." },
     { key = "warbandGear", parent = "bagGear", section = "Bag marks", label = "Warband gear", live = true, hint = "Mark Warbound-until-equipped gear", tooltip = "Marks gear in your bags that is Warbound until equipped, so it can go to another character before it binds. It shows as a warband icon on Blizzard's bags. In Baganator it shows \"WB\" in the bottom left icon corner, from the corner widget \"LittleThings: warband gear\". Move it or turn it off under Icon Corners on the Icons tab of Baganator's settings." },
@@ -523,10 +525,12 @@ local function HandleSlashCommand(input)
         ns.LowLevelGear.Report()
     elseif command == "best" then
         ns.BestGear.Toggle()
+    elseif command == "reminders" then
+        ns.Reminders.Open()
     elseif command == "move" or command == "unlock" then
         ns.PanelMove.Toggle()
     elseif not meter then
-        ns.Print("commands: best, cpu, gear, move. The damage meter module is off, its commands are not available")
+        ns.Print("commands: best, cpu, gear, move, reminders. The damage meter module is off, its commands are not available")
     elseif command == "probe" then
         ns.Probe()
     elseif command == "diag" then
@@ -537,7 +541,7 @@ local function HandleSlashCommand(input)
         ns.db[command] = not ns.db[command]
         ns.Print(command .. ": " .. tostring(ns.db[command]))
     else
-        ns.Print("commands: best, cpu, gear, move, diag, probe, taint, format, snap")
+        ns.Print("commands: best, cpu, gear, move, reminders, diag, probe, taint, format, snap")
     end
 end
 

@@ -72,7 +72,7 @@ local function Build(rows)
     end
     page.frame:Show()
     page:Refresh()
-    frame:SetSize(W, math.min(TITLE_H + host:GetHeight() + FOOTER_H, MAX_H))
+    frame:SetSize(W, math.min(TITLE_H + host:GetHeight() + FOOTER_H + PAD, MAX_H))
 
     local close = Widgets.Button(frame, "Close", 120)
     close:SetPoint("BOTTOMRIGHT", -PAD, PAD)

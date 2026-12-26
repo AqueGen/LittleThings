@@ -127,3 +127,15 @@ The old saved variables are still declared in the TOC and adopted once at login 
 **The question sits on Blizzard's two controls, not on `C_PartyInfo.LeaveParty`.** Other addons hook that function to notice a leave (AutoSay and RaiderIO do). With a replacement they would see a leave the player then cancels, or miss a real one, and an addon with its own question would ask twice. The controls are the entry in `MENU_UNIT_SELF` (`UnitPopupMenus.lua:26`) and `CompactRaidFrameManagerLeavePartyButton`, which the gamepad menu also clicks (`Blizzard_CompactRaidFrameManager.lua:434`).
 
 **It asks only while a run is going.** The owner leaves freely before a key starts and after it ends, and a question there is noise. A key counts from `C_ChallengeMode.IsChallengeModeActive()` until `CHALLENGE_MODE_COMPLETED`; the event is needed because the dungeon can still look like a key after the end. A raid counts while the player is inside and `GetInstanceLockTimeRemaining` does not report every boss as killed. When it reports no bosses at all, the module asks: a needless question costs less than a lost raid spot.
+
+## Do not forget (2026-12-26)
+
+**An unknown vault stays unknown.** Before the first `WEEKLY_REWARDS_UPDATE` a "no" from `HasAvailableRewards` can mean that the data is not here yet. A "yes" counts at once, a "no" only after the event, so no snapshot is overwritten by a guess.
+
+**The panel always waits 5 seconds after login.** Vault, currency and item data are late by different amounts, and one wait covers all three.
+
+**No price per rank.** The game gives the price only at the upgrade vendor, so the line names pieces and crests and does not say how many ranks they buy.
+
+**The track and currency ids are a season table** in `Modules/Reminders/RemindersRules.lua`. Update it with each new season; an unknown track gives no line.
+
+**`UI/NoticePanel.lua` is shared** by small panels that open by themselves. A panel registered with its switch key takes part in Move panels before it was ever shown. It is not in `UISpecialFrames`, so Esc does not close it: Blizzard hides every frame of that list on each loading screen and when a centre window such as the Great Vault opens (`UIParentPanelManager.lua:1172`), and the reminder would be gone before it was read.

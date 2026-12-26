@@ -93,6 +93,13 @@ describe("PanelMove.Available", function()
     on = { groupChat = true }
     assert.is_false(Move.Available(isOn))
   end)
+
+  it("is available for a panel registered with its switch key", function()
+    local Fresh = load({ printed = {}, log = {} })
+    Fresh.Register("reminders", { key = "reminders", name = "Do not forget" })
+    assert.is_true(Fresh.Available(function(key) return key == "reminders" end))
+    assert.is_false(Fresh.Available(function() return false end))
+  end)
 end)
 
 describe("PanelMove.LockSpot", function()

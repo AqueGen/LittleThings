@@ -12,7 +12,7 @@ local Window = {}
 local DEFAULT_W, DEFAULT_H = 1000, 560
 -- MIN_W fits the widest fixed-width row (Meter windows, 520-wide lines); MIN_H keeps the
 -- whole side menu above the footer
-local MIN_W, MIN_H = 790, 530
+local MIN_W, MIN_H = 790, 560
 local TITLE_H, MENU_W, ENTRY_H, HEADER_H, GAP, PAD = 28, 150, 20, 18, 4, 8
 local SCROLLBAR, BOTTOM = 30, PAD + 12
 local ZONE_MIN, ZONE_MAX, BAND_H = 260, 380, 150
