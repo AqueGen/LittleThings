@@ -10,7 +10,7 @@ Look.COLORS = {
     better = { 0.35, 1, 0.35 },
     caution = { 1, 0.78, 0.2 },
     same = { 0.8, 0.8, 0.8 },
-    unsure = { 0.8, 0.8, 0.8 },
+    unsure = { 1, 1, 1 },
     worse = { 1, 0.4, 0.35 },
 }
 
@@ -44,7 +44,7 @@ local SAMPLES = {
     { verdict = "same", percent = 0, icon = 132492, label = "About the same" },
     { verdict = "worse", percent = -8, icon = 132939, label = "Worse" },
     { verdict = "caution", percent = 5, icon = 133126, label = "Breaks a set" },
-    { verdict = "unsure", percent = 8, icon = 133345, label = "Simulate" },
+    { verdict = "unsure", percent = 8, icon = 133345, label = "Not sure" },
 }
 
 function Look.Sample(parent, options)

@@ -90,7 +90,7 @@ The old saved variables are still declared in the TOC and adopted once at login 
 
 **The page tells the player to simulate first**, in gold above the order. Raidbots calls stat weights outdated and recommends direct simulations (support article "Beware of Stat Weights"), so neither an order nor a Pawn string is presented as the answer.
 
-**Stats alone never overrule item level.** The percent counts stats by the player's order and leaves effects out, so a 321 neck showed +8% against a worn 341 neck with an effect (owner, 2026-12-26). When the stats and the item level point in opposite directions, the mark is a grey ? and the tooltip says to simulate. At equal item level an "Equip:" or "Use:" effect that only one side has decides the same way. The effect is not turned into stats, because the game gives an addon no proc rate.
+**Stats alone never overrule item level.** The percent counts stats by the player's order and leaves effects out, so a 321 neck showed +8% against a worn 341 neck with an effect (owner, 2026-12-26). When the stats and the item level point in opposite directions, the mark is a white ? and the tooltip says to simulate. At equal item level an "Equip:" or "Use:" effect that only one side has decides the same way. The effect is not turned into stats, because the game gives an addon no proc rate.
 
 **The 90% and 50% worths are an assumption, not simulation data.** They are chosen so the main stat leads and the order still decides between items of one level. Both are sliders for that reason, and the page says the percent is not damage.
 

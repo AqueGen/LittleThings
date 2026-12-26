@@ -58,7 +58,7 @@ On by default. Every loot row in the Adventure Guide gets small icons for the sp
 
 ### Better or worse gear
 
-Off by default. A percent on every piece of gear a vendor sells and in your bags, without hovering: green is better than what you wear in that slot, red is worse, a grey = is about the same, amber with a ! is better but takes off a set piece, and a grey ? means the stats and the item level disagree. The item tooltip gets the same verdict in words with every stat you gain and lose, and that line works with any bag addon.
+Off by default. A percent on every piece of gear a vendor sells and in your bags, without hovering: green is better than what you wear in that slot, red is worse, a grey = is about the same, amber with a ! is better but takes off a set piece, and a white ? means the stats and the item level disagree. The item tooltip gets the same verdict in words with every stat you gain and lose, and that line works with any bag addon.
 
 It counts your main stat and your own order of secondary stats, as class guides write it: up to 30 places, each with a stat and, if you want, a percent or a rating it counts until. Haste until 22%, Critical Strike, Mastery, Haste, Versatility means Haste comes first below 22% on your character sheet and fourth above it, and an item that crosses the 22% is counted partly each way. Two stats can be tied, and a place can carry its own worth against your main stat. Every specialization has its own order; it starts from the first Class Codex order for that specialization when that addon is installed, and otherwise from the stats you have most of. That second start is only a guess, and the page and the tooltip say so.
 
