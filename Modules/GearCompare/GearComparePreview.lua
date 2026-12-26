@@ -38,7 +38,7 @@ function Look.Dress(text, button, caption, color, options)
     text:SetTextColor(unpack(color))
 end
 
-local ICON, STEP, CAPTION_H = 37, 88, 16
+local ICON, STEP, CAPTION_H = 37, 70, 16
 local SAMPLES = {
     { verdict = "better", percent = 11, icon = 135040, label = "Better" },
     { verdict = "same", percent = 0, icon = 132492, label = "About the same" },
