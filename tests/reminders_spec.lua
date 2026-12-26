@@ -6,6 +6,11 @@ describe("Reminders", function()
 
   local function fire(event, ...) handler(nil, event, ...) end
 
+  local function enter(isInitialLogin, isReload)
+    fire("PLAYER_ENTERING_WORLD", isInitialLogin, isReload)
+    fire("LOADING_SCREEN_DISABLED")
+  end
+
   local function run()
     local due = timers
     timers = {}
@@ -88,7 +93,7 @@ describe("Reminders", function()
 
   it("opens once after login with what waits, 5 seconds in", function()
     state.vault = true
-    fire("PLAYER_ENTERING_WORLD", true, false)
+    enter(true, false)
     fire("WEEKLY_REWARDS_UPDATE")
     assert.is_false(shown())
     run()
@@ -97,7 +102,7 @@ describe("Reminders", function()
   end)
 
   it("claims nothing about the vault while its data is not here, and opens when it comes late", function()
-    fire("PLAYER_ENTERING_WORLD", true, false)
+    enter(true, false)
     run()
     assert.is_false(shown())
     assert.is_nil(next(ns.db.reminderCharacters))
@@ -106,21 +111,31 @@ describe("Reminders", function()
     assert.is_true(shown())
   end)
 
+  it("counts its wait from the end of the loading screen", function()
+    state.vault = true
+    fire("PLAYER_ENTERING_WORLD", true, false)
+    assert.equals(0, #timers)
+    fire("LOADING_SCREEN_DISABLED")
+    assert.equals(1, #timers)
+    run()
+    assert.is_true(shown())
+  end)
+
   it("does not open after a /reload or a loading screen", function()
     state.vault = true
-    fire("PLAYER_ENTERING_WORLD", false, true)
+    enter(false, true)
     fire("WEEKLY_REWARDS_UPDATE")
-    fire("PLAYER_ENTERING_WORLD", false, false)
+    enter(false, false)
     run()
     assert.is_false(shown())
   end)
 
   it("waits for the end of combat, or for leaving the instance", function()
-    for _, place in ipairs({ { "combat", "PLAYER_REGEN_ENABLED" }, { "instance", "PLAYER_ENTERING_WORLD" } }) do
+    for _, place in ipairs({ { "combat", "PLAYER_REGEN_ENABLED" }, { "instance", "LOADING_SCREEN_DISABLED" } }) do
       state[place[1]] = true
       state.vault = true
       load()
-      fire("PLAYER_ENTERING_WORLD", true, false)
+      enter(true, false)
       run()
       fire("WEEKLY_REWARDS_UPDATE")
       assert.is_false(shown())
@@ -132,7 +147,7 @@ describe("Reminders", function()
 
   it("closes on combat and on entering an instance, and does not come back in the session", function()
     state.vault = true
-    fire("PLAYER_ENTERING_WORLD", true, false)
+    enter(true, false)
     run()
     fire("PLAYER_REGEN_DISABLED")
     assert.is_false(shown())
@@ -142,12 +157,12 @@ describe("Reminders", function()
   end)
 
   it("does not open later in the session when nothing waited at login", function()
-    fire("PLAYER_ENTERING_WORLD", true, false)
+    enter(true, false)
     fire("WEEKLY_REWARDS_UPDATE")
     run()
     state.held[3418] = 1
     fire("PLAYER_REGEN_ENABLED")
-    fire("PLAYER_ENTERING_WORLD", false, false)
+    enter(false, false)
     fire("WEEKLY_REWARDS_UPDATE")
     assert.is_false(shown())
   end)
@@ -159,13 +174,13 @@ describe("Reminders", function()
     module.OnSwitch(true)
     assert.is_true(ns.db.reminderCharacters["Aque-Kazzak"].waiting)
     ns.db.reminderCharacters["Aque-Kazzak"] = nil
-    fire("PLAYER_ENTERING_WORLD", false, true)
+    enter(false, true)
     assert.is_true(ns.db.reminderCharacters["Aque-Kazzak"].waiting)
   end)
 
   it("drops the vault line and saves it when the reward is claimed", function()
     state.vault, state.held[3418] = true, 3
-    fire("PLAYER_ENTERING_WORLD", true, false)
+    enter(true, false)
     run()
     assert.equals(2, #texts())
     assert.is_true(ns.db.reminderCharacters["Aque-Kazzak"].waiting)
@@ -178,7 +193,7 @@ describe("Reminders", function()
   it("follows spent crests while it is open, and closes when nothing is left", function()
     state.worn[1], state.upgrade.helm = "helm", { trackStringID = 974, currentLevel = 5, maxLevel = 6 }
     state.held[3445] = 20
-    fire("PLAYER_ENTERING_WORLD", true, false)
+    enter(true, false)
     run()
     assert.same({ "1 piece to upgrade, you have 20 Currency 3445" }, texts())
     state.upgrade.helm = { trackStringID = 974, currentLevel = 6, maxLevel = 6 }
@@ -205,7 +220,7 @@ describe("Reminders", function()
 
   it("keeps the last snapshot while the vault is unknown", function()
     state.db.reminderCharacters = { ["Aque-Kazzak"] = { name = "Aque", waiting = true, seen = 4000, reset = 6000 } }
-    fire("PLAYER_ENTERING_WORLD", true, false)
+    enter(true, false)
     run()
     assert.equals(4000, ns.db.reminderCharacters["Aque-Kazzak"].seen)
   end)
@@ -223,7 +238,7 @@ describe("Reminders", function()
 
   it("closes by itself after login, but stays when it is opened by hand", function()
     state.vault = true
-    fire("PLAYER_ENTERING_WORLD", true, false)
+    enter(true, false)
     run()
     local frame = state.panel.frame
     function frame:IsMouseOver() return false end
@@ -251,7 +266,7 @@ describe("Reminders", function()
     state.on = false
     module.OnSwitch(false)
     assert.is_false(shown())
-    fire("PLAYER_ENTERING_WORLD", true, false)
+    enter(true, false)
     fire("WEEKLY_REWARDS_UPDATE")
     run()
     assert.is_false(shown())
