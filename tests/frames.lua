@@ -43,6 +43,10 @@ function Frames.new(parent)
     function f:HasFocus() return self.focused == true end
     function f:ClearFocus() self.focused = false end
     function f:SetAlpha(a) self.alpha = a end
+    function f:RegisterEvent(event)
+        self.events = self.events or {}
+        self.events[event] = true
+    end
     function f:EnableMouse(on) self.mouse = on and true or false end
     function f:SetScale(s) self.scale = s end
     function f:SetAtlas(a) self.atlas = a end

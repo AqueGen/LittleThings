@@ -192,4 +192,5 @@ end
 
 ns.LowLevelGear = LowLevelGear
 LowLevelGear.key = "lowLevelGear"
+LowLevelGear.mark = mark
 ns.RegisterModule("LowLevelGear", LowLevelGear)

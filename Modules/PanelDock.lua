@@ -13,6 +13,11 @@ local function Lib()
     return LibStub("LibVelvet-1.0")
 end
 
+function PanelDock.PaintGold(texture, alpha)
+    local r, g, b = unpack(Lib().T.gold)
+    texture:SetColorTexture(r, g, b, alpha)
+end
+
 function PanelDock.GlyphOffset(height)
     return -math.min(PanelDock.LOCK / 2, math.max(0, height / 2 - 5))
 end
@@ -99,7 +104,7 @@ local function SeamFrame()
     seam:SetFrameStrata("TOOLTIP")
     local line = seam:CreateTexture(nil, "OVERLAY")
     line:SetAllPoints()
-    line:SetColorTexture(1, 0.82, 0, 0.8)
+    PanelDock.PaintGold(line, 0.8)
     seam:Hide()
     return seam
 end
@@ -138,7 +143,7 @@ function PanelDock.GhostDrag(id, panel, opts)
     mover:SetFrameStrata("TOOLTIP")
     local outline = mover:CreateTexture(nil, "OVERLAY")
     outline:SetAllPoints()
-    outline:SetColorTexture(1, 0.82, 0, 0.3)
+    PanelDock.PaintGold(outline, 0.3)
     local drag = { mover = mover, active = false }
     local rect = { x = 0, y = 0, w = 0, h = 0 }
     local stick = {}
@@ -238,16 +243,17 @@ function PanelDock.Fade(id, frame, db)
     Tick(id, frame, db)
 end
 
-function PanelDock.FadeOptions(group, db, apply)
+function PanelDock.FadeOptions(group, db, apply, name)
+    name = name or "panel"
     group:Check({ label = "Fade until mouse-over",
-        hint = "Fade the panel until the mouse is over it", tooltip = "Fades the panel and the panels docked to it until the mouse is over any of them.",
+        hint = "Fade the " .. name .. " until the mouse is over it", tooltip = "Fades the " .. name .. " and the panels docked to it until the mouse is over any of them.",
         get = function() return db.fade and true or false end,
         set = function(value)
             db.fade = value
             apply()
         end })
     group:Slider({ label = "Opacity when faded", min = 0, max = 1, step = 0.05, format = "%.2f",
-        hint = "How visible the panel stays while faded", tooltip = "How visible the panel stays while the mouse is away.",
+        hint = "How visible the " .. name .. " stays while faded", tooltip = "How visible the " .. name .. " stays while the mouse is away.",
         get = function() return db.fadeAlpha or 0 end,
         set = function(value)
             db.fadeAlpha = value

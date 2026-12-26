@@ -45,7 +45,7 @@ ns.charDefaults = {
 }
 
 ns.MODULES = {
-    { key = "groupFinder", group = "Group finder", label = "Group finder", live = true, hint = "Add tools to the premade group finder", tooltip = "Tools for the premade group finder. They cover applicant keys, sorting and a filter panel, the group's keystones, and a Warcraft Logs link in player menus. Each has its own switch on the Group finder page." },
+    { key = "groupFinder", group = "Party and raid", label = "Group finder", live = true, hint = "Add tools to the premade group finder", tooltip = "Tools for the premade group finder. They cover applicant keys, sorting and a filter panel, the group's keystones, and a Warcraft Logs link in player menus. Each has its own switch on the Group finder page." },
     { key = "applicantSort", parent = "groupFinder", label = "Applicant keys and progress", section = "Applicants", live = true, hint = "Show best keys and raid progress on applicants", tooltip = "Applies while your group is listed. Each Mythic+ applicant shows their best key anywhere and in the listed dungeon, beside the rating. With Raider.IO, each raid applicant shows their progress in the listed raid." },
     { key = "applicantOrder", parent = "groupFinder", label = "Sort Mythic+ applicants", section = "Applicants", live = false, hint = "Sort applicants by rating or item level", tooltip = "Applies when your group is listed for a Mythic+ dungeon. Applicants who pass the filter panel come first. The rest follow in the order chosen below: rating, item level or rating in the listed dungeon. Other listings keep Blizzard's order. So does the list while the game restricts addons (combat, boss encounters, an active key, chat lockdown). Reordering the list can make Blizzard's applicant viewer log errors from LFGList.lua when someone joins or leaves the group." },
     { key = "classFilter", parent = "groupFinder", label = "Applicant filter panel", section = "Applicants", live = true, hint = "Filter applicants by class, role and item level", tooltip = "A filter panel beside the group finder while you look through applicants. It shows classes with counts, roles and a minimum item level. In 5-player listings it also offers only the roles your group still needs, and Bloodlust or battle res. Applicants who fail are dimmed. In a Mythic+ listing with Sort Mythic+ applicants on, they go below the rest. Everything on the panel is saved per character." },
@@ -61,7 +61,7 @@ ns.MODULES = {
     { key = "leaveGuard", group = "Party and raid", label = "Ask before leaving", live = true, hint = "Ask before you leave a running key or an unfinished raid", tooltip = "Asks first when you leave the group while a Mythic+ key is running, or while you are inside a raid with bosses left. Before the start, after the end and in every other group you leave at once. Works on Leave Party in your own player menu and on Blizzard's raid manager. Leave buttons of other addons are not changed." },
     { key = "groupChat", group = "Party and raid", label = "Group chat on Enter", live = true, hint = "Open chat in your group's channel with Enter", tooltip = "Enter opens chat in your group's channel every time. That is instance chat in a Dungeon Finder, Raid Finder or battleground group, raid in a raid, party in a party, say when you are alone. With your own party inside a finder or battleground group, party, raid or instance chat stays on the one you used last. Whispers and replies are left as they are. Typing a command such as /g still switches for that message." },
     { key = "saveIndicator", group = "Combat", label = "Save indicator", live = true, hint = "Show saves that cut damage taken by 20% or more", tooltip = "A small row of icons near the centre of the screen. It shows saves that cut damage taken by 20% or more, with the time left and the reduction. Sentinel's reduction falls with its stacks. Shown everywhere except battlegrounds and arenas." },
-    { key = "battleResGuard", group = "Combat", label = "Battle res guard", live = true, hint = "Ask before Release while a battle res is available", tooltip = "Applies when you die in Mythic+ or on a raid boss while battle res charges are left. It also needs someone alive in the group who can cast one. Release then asks first. The page has a switch per role: tank, healer, damage." },
+    { key = "battleResGuard", group = "Combat", label = "Battle res guard", live = true, hint = "Ask before Release while you can still be resurrected", tooltip = "Applies when you are dead. While somebody is resurrecting you, a box above the death window says so. In Mythic+ or on a raid boss, Release also asks first while battle res charges are left and someone alive in the group can cast one. The page has a switch per role: tank, healer, damage." },
     { key = "damageMeter", group = "Combat", label = "Damage meter", hint = "Tidy numbers, snapping and fading for the meter", tooltip = "Adds to Blizzard's built-in damage meter. It gives readable numbers, window snapping and idle transparency, and a window page for the meter's windows." },
     { key = "characterPanel", group = "Character and loot", label = "Character panel", live = true, hint = "Switch spec and loot spec from the character panel", tooltip = "One-click specialization and loot specialization icons next to the character panel." },
     { key = "setSlots", group = "Character and loot", label = "Equipment set slots", live = true, hint = "Choose the slots a set changes, one by one or all at once", tooltip = "While you name a new equipment set or have one selected, every slot on the character panel gets a mark: click it to include or ignore the slot. Ignored slots go dark. Two buttons above the weapons include or ignore all slots. New sets can start with every slot ignored. A new set keeps the slots you picked." },
@@ -83,6 +83,23 @@ function ns.IsOn(key)
     local row = rows[key]
     local parent = row and row.parent
     return ns.db[key] == true and (parent == nil or ns.db[parent] == true)
+end
+
+-- A saved table as its settings page sees it. While the module is off the page reads a repaired copy, so opening it changes nothing saved.
+function ns.PageTable(key, field, repair)
+    local copy
+    local function Current()
+        if ns.IsOn(key) then
+            copy = nil
+            return ns.db[field]
+        end
+        copy = copy or repair(CopyTable(ns.db[field] or {}))
+        return copy
+    end
+    return setmetatable({}, {
+        __index = function(_, name) return Current()[name] end,
+        __newindex = function(_, name, value) Current()[name] = value end,
+    })
 end
 
 local modules = {}

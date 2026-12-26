@@ -11,15 +11,17 @@ local DEFAULTS = { x = 0, y = -140, scale = 1, fade = false, fadeAlpha = 0,
 
 local events
 
-local function InitializeDb()
-    local db = ns.db.saveIndicatorRow or {}
-    ns.db.saveIndicatorRow = db
+local function Repair(db)
     if db.point and db.point ~= "CENTER" then
         db.x, db.y = DEFAULTS.x, DEFAULTS.y
     end
     db.point, db.relativePoint = nil, nil
     ns.ApplyDefaults(db, DEFAULTS)
+    return db
 end
+
+local options = ns.PageTable("saveIndicator", "saveIndicatorRow", Repair)
+SaveIndicator.options = options
 
 function SaveIndicator.Refresh()
     local center = ns.IsOn("saveIndicator") and Rules.Where({ instanceType = select(2, IsInInstance()) })
@@ -42,7 +44,7 @@ local function Fade()
 end
 
 function SaveIndicator.Enable()
-    InitializeDb()
+    ns.db.saveIndicatorRow = Repair(ns.db.saveIndicatorRow or {})
     if not events and ns.SaveCenter then
         ns.PanelMove.Register("saveIndicator", { name = "Save indicator", frame = ns.SaveCenter.PreviewFrame,
             setMoving = function(on) ns.SaveCenter.SetMoving(on and ns.IsOn("saveIndicator")) end,
@@ -77,9 +79,9 @@ end
 local function Option(key, spec, apply)
     spec.default = DEFAULTS[key]
     spec.combatLocked = true
-    spec.get = function() return ns.db.saveIndicatorRow[key] end
+    spec.get = function() return options[key] end
     spec.set = function(value)
-        ns.db.saveIndicatorRow[key] = value
+        options[key] = value
         if apply then apply() end
         ns.SaveRowPreview.Refresh()
     end
@@ -87,7 +89,6 @@ local function Option(key, spec, apply)
 end
 
 function SaveIndicator.Pages(page)
-    InitializeDb()
     if page.frame then
         pageFrame = page.frame
         page.frame:HookScript("OnShow", SyncPreview)
@@ -102,15 +103,15 @@ function SaveIndicator.Pages(page)
     row:Slider(Option("scale", { label = "Scale", min = 0.5, max = 2, step = 0.05, format = "%.2f",
         hint = "Size of the whole row", tooltip = "Size of the whole row." }, Place))
     row:Slider(Option("x", { label = "Horizontal offset", min = -1000, max = 1000,
-        hint = "Pixels right of the screen centre", tooltip = "Pixels right of the screen centre; 0 is centred. Dragging the row sets it for you." }, Place))
+        hint = "Pixels right of the screen centre, minus is left", tooltip = "Pixels right of the screen centre; 0 is centred. Dragging the row sets it for you." }, Place))
     row:Slider(Option("y", { label = "Vertical offset", min = -600, max = 600,
-        hint = "Pixels above the screen centre", tooltip = "Pixels above the screen centre. Dragging the row sets it for you." }, Place))
+        hint = "Pixels above the screen centre, minus is below", tooltip = "Pixels above the screen centre. Dragging the row sets it for you." }, Place))
     row:Button({ label = "Test",
         hint = "Shows a sample row over the game", tooltip = "Shows a sample row (Sentinel -24%, Pain Suppression -40%) that stays after this window closes, so you can see it over the game. Press again to hide it.",
         onClick = function()
             if ns.SaveCenter then ns.SaveCenter.ToggleDemo() end
         end })
-    row:Button({ label = "Center horizontally", combatLocked = true,
+    row:Button({ label = "Centre horizontally", combatLocked = true,
         hint = "Centres the row on the screen", tooltip = "Puts the row in the middle of the screen, keeping its height.",
         onClick = function()
             ns.db.saveIndicatorRow.x = 0
@@ -120,7 +121,7 @@ function SaveIndicator.Pages(page)
     row:Button({ label = "Reset position", combatLocked = true,
         hint = "Puts the row back at its default place", tooltip = "Moves the row back below the centre of the screen.",
         onClick = ResetPosition })
-    ns.PanelDock.FadeOptions(row, ns.db.saveIndicatorRow, Fade)
+    ns.PanelDock.FadeOptions(row, options, Fade, "row")
 
     local tracked = Rules.Groups(ns.SaveData, select(2, UnitClass("player")))
     local group = page:Group("Tracked saves")
@@ -135,8 +136,8 @@ function SaveIndicator.Pages(page)
             specs[#specs + 1] = { label = ("|T%s:14|t %s |cff999999%s|r"):format(C_Spell.GetSpellTexture(id) or 134400, entry.name, Rules.Text(entry)),
                 name = entry.name, reload = true, combatLocked = true,
                 tooltip = "Shows this save in the row.",
-                get = function() return not ns.db.saveIndicatorRow.off[id] end,
-                set = function(value) ns.db.saveIndicatorRow.off[id] = (not value) or nil end }
+                get = function() return not options.off[id] end,
+                set = function(value) options.off[id] = (not value) or nil end }
         end
         group:CheckGrid(specs, 3, 220)
     end

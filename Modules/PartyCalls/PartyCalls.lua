@@ -15,11 +15,13 @@ local previewWindow
 local lastAny, lastById = nil, {}
 local events, ticker
 
-local function InitializeDb()
-    ns.db.partyCallOptions = ns.db.partyCallOptions or {}
-    local db = ns.db.partyCallOptions
+local function Repair(db)
     ns.ApplyDefaults(db, DEFAULTS)
-    Rules.Fill(db)
+    return Rules.Fill(db)
+end
+
+local function InitializeDb()
+    ns.db.partyCallOptions = Repair(ns.db.partyCallOptions or {})
 end
 
 local function Remaining(id)
@@ -32,7 +34,7 @@ local function Grey(id)
 end
 
 local function CurrentState()
-    local spec = GetSpecialization()
+    local spec = C_SpecializationInfo.GetSpecialization()
     local _, instanceType = IsInInstance()
     return {
         role = Rules.Role(spec and GetSpecializationRole(spec)),
@@ -55,6 +57,7 @@ local function VisibleIds()
 end
 
 function PartyCalls.Refresh()
+    ns.PartyCallPreview.Refresh()
     if not Panel.panel then
         return
     end
@@ -186,19 +189,17 @@ end
 
 local selected = "lust"
 
-local function Db()
-    return ns.db.partyCallOptions
-end
+local options = ns.PageTable("partyCalls", "partyCallOptions", Repair)
 
 local function Selected()
-    return Db().calls[selected]
+    return options.calls[selected]
 end
 
 local function Option(key, spec)
     spec.default = DEFAULTS[key]
-    spec.get = function() return Db()[key] end
+    spec.get = function() return options[key] end
     spec.set = function(value)
-        Db()[key] = value
+        options[key] = value
         if Panel.panel then
             Panel.Place()
         end
@@ -218,8 +219,8 @@ end
 
 local function CallItems()
     local items = {}
-    for n, id in ipairs(Db().order) do
-        local call = Db().calls[id]
+    for n, id in ipairs(options.order) do
+        local call = options.calls[id]
         items[n] = { id = id, text = call.label ~= "" and call.label or "(no label)",
             icon = Rules.Texture(call.icon, C_Spell.GetSpellTexture, GetFileIDFromPath),
             desaturate = call.desaturate, dim = not call.enabled or not Rules.Text(call) }
@@ -228,12 +229,12 @@ local function CallItems()
 end
 
 local function MarkOptions()
-    local options = { { text = "None", value = 0 } }
+    local marks = { { text = "None", value = 0 } }
     for n = 1, 8 do
-        options[n + 1] = { text = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_" .. n .. ":16|t "
+        marks[n + 1] = { text = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_" .. n .. ":16|t "
             .. (_G["RAID_TARGET_" .. n] or ("Mark " .. n)), value = n }
     end
-    return options
+    return marks
 end
 
 local function RoleSpec(role, label)
@@ -248,18 +249,15 @@ end
 local HORIZONTAL = { right = true, left = true }
 
 local function WrapOptions()
-    if HORIZONTAL[Db().grow] then
+    if HORIZONTAL[options.grow] then
         return { { text = "Down", value = "down" }, { text = "Up", value = "up" } }
     end
     return { { text = "Right", value = "right" }, { text = "Left", value = "left" } }
 end
 
 local function GrowSet(value)
-    local db = Db()
-    db.grow = value
-    if HORIZONTAL[value] == HORIZONTAL[db.wrap] then
-        db.wrap = HORIZONTAL[value] and "down" or "right"
-    end
+    options.grow = value
+    options.wrap = Rules.Wrap(value, options.wrap)
     PartyCalls.Refresh()
 end
 
@@ -274,20 +272,21 @@ local function Look(page)
     look:Check(Option("labels", { label = "Button labels", hint = "Short text under each icon", tooltip = "The short text under each icon." }))
     look:Dropdown(Option("labelSize", { label = "Label size", hint = "Size of the text under each icon",
         options = { { text = "Small", value = "small" }, { text = "Normal", value = "normal" }, { text = "Large", value = "large" } },
-        enabled = function() return Db().labels end }))
-    look:Dropdown({ label = "Button direction", default = DEFAULTS.grow,
+        enabled = function() return options.labels end }))
+    look:Dropdown({ label = "Button direction", default = "down",
         options = { { text = "Right", value = "right" }, { text = "Left", value = "left" },
             { text = "Down", value = "down" }, { text = "Up", value = "up" } },
         hint = "Direction a row of buttons grows", tooltip = "Where a row of buttons goes from the panel's corner. That corner stays in place when buttons show or hide.",
-        get = function() return Db().grow end, set = GrowSet })
+        get = function() return options.grow end, set = GrowSet })
     look:Slider(Option("perRow", { label = "Buttons per row", min = 1, max = 20,
         hint = "Buttons in a row before a new one starts", tooltip = "After this many buttons the next one starts a new row." }))
-    look:Dropdown(Option("wrap", { label = "Next row goes", options = WrapOptions,
-        hint = "Where the next row starts", tooltip = "Where the next row starts." }))
+    local wrap = Option("wrap", { label = "Next row goes", options = WrapOptions,
+        hint = "Where the next row starts", tooltip = "Where the next row starts." })
+    wrap.get = function() return Rules.Wrap(options.grow, options.wrap) end
+    look:Dropdown(wrap)
 end
 
 function PartyCalls.Pages(page)
-    InitializeDb()
     if page.frame then
         previewWindow = page.frame
         while previewWindow:GetParent() and previewWindow:GetParent() ~= UIParent do
@@ -301,13 +300,13 @@ function PartyCalls.Pages(page)
     panel:Check(Option("showSolo", { label = "Show when solo",
         hint = "Show the panel outside a group too", tooltip = "Shows the panel outside a group too. The buttons do nothing there." }))
     panel:Slider(Option("scale", { label = "Scale", min = 0.5, max = 2, step = 0.05, format = "%.2f",
-        hint = "Size of the whole panel", tooltip = "Size of the whole panel.",
+        hint = "Size of the whole panel. Merged with another panel, it takes the scale of that one", tooltip = "Size of the whole panel.",
         enabled = function() return not Panel.Merged() end }))
     panel:Dropdown(Option("click", { label = "Click action",
         options = { { text = "Send to party", value = "send" }, { text = "Put in chat, Enter sends", value = "chat" },
             { text = "Put in chat while in combat", value = "chatInCombat" } },
         hint = "Send at once, or put the call in the chat line", tooltip = "Send posts the call at once. Put in chat opens the chat line on Party with the call typed in; press Enter to send it." }))
-    ns.PanelDock.FadeOptions(panel, Db(), ApplyDock)
+    ns.PanelDock.FadeOptions(panel, options, ApplyDock)
     panel:Button({ label = "Reset position", hint = "Puts the panel back at its default place", tooltip = "Moves the panel back above the centre of the screen.",
         onClick = function()
             if Panel.panel then
@@ -316,19 +315,19 @@ function PartyCalls.Pages(page)
         end })
 
     Look(page)
-    ns.PanelDock.Options(page, Db(), ApplyDock, "partyCalls")
+    ns.PanelDock.Options(page, options, ApplyDock, "partyCalls")
 
     local calls = page:Group("Calls")
     calls:List({ items = CallItems,
         selected = function() return selected end,
         select = function(id) selected = id end,
         move = function(id, delta)
-            Rules.Move(Db(), id, delta)
+            Rules.Move(options, id, delta)
             PartyCalls.Refresh()
         end })
     calls:Button({ label = "Add call", hint = "Adds a call of your own to the list", tooltip = "A new call of your own at the end of the list.",
         onClick = function()
-            selected = Rules.AddCustom(Db())
+            selected = Rules.AddCustom(options)
             PartyCalls.Refresh()
         end })
     calls:Check(Field("enabled", { label = "Show this call", hint = "Hide a call without deleting it" }))
@@ -337,33 +336,36 @@ function PartyCalls.Pages(page)
         hint = "What goes to party chat", tooltip = "What goes to party chat. The raid mark is put in front of it." }))
     calls:Input(Field("icon", { label = "Icon", hint = "A spell id or a texture path", tooltip = "A spell id (for example 2825) or a texture path.",
         icon = function() return Rules.Texture(Selected().icon, C_Spell.GetSpellTexture, GetFileIDFromPath) end }))
-    calls:Dropdown(Field("mark", { label = "Raid mark", options = MarkOptions(),
+    calls:Dropdown(Field("mark", { label = "Raid mark", options = MarkOptions(), default = 0,
         hint = "Mark shown at the start of the message", tooltip = "Shown at the start of the message in everyone's chat." }))
     calls:CheckGrid({ RoleSpec("TANK", "Tank"), RoleSpec("HEALER", "Healer"), RoleSpec("DAMAGER", "Damage dealer") }, 3, 110)
-    calls:Dropdown(Field("combat", { label = "Show during", hint = "Show the call always, or only in or out of combat",
+    calls:Dropdown(Field("combat", { label = "Show during", default = "any", hint = "Show the call always, or only in or out of combat",
         options = { { text = "Always", value = "any" }, { text = "In combat", value = "in" },
             { text = "Out of combat", value = "out" } } }))
-    calls:Dropdown(Field("content", { label = "Show in", hint = "Limit the call to dungeons or Mythic+",
+    calls:Dropdown(Field("content", { label = "Show in", default = "group", hint = "Limit the call to dungeons or Mythic+",
         options = { { text = "Any group", value = "group" }, { text = "Any dungeon", value = "dungeon" },
             { text = "Mythic+", value = "mplus" } } }))
     calls:Button({ label = "Reset to default", hint = "Restores this call to its shipped state", tooltip = "Puts this built-in call back as it shipped.",
         visible = function() return Rules.IsBuiltin(selected) end,
         onClick = function()
-            Rules.Reset(Db().calls, selected)
+            Rules.Reset(options.calls, selected)
             PartyCalls.Refresh()
         end })
     calls:Button({ label = "Delete call", hint = "Removes this call", tooltip = "Removes this call of your own.",
         visible = function() return not Rules.IsBuiltin(selected) end,
         onClick = function()
             local index
-            for i, id in ipairs(Db().order) do
+            for i, id in ipairs(options.order) do
                 if id == selected then index = i end
             end
-            Rules.Remove(Db(), selected)
-            selected = Db().order[math.min(index or 1, #Db().order)]
+            Rules.Remove(options, selected)
+            selected = options.order[math.min(index or 1, #options.order)]
             PartyCalls.Refresh()
         end })
 end
 
 PartyCalls.key = "partyCalls"
+PartyCalls.options = options
+PartyCalls.Preview = ns.PartyCallPreview
+ns.PartyCalls = PartyCalls
 ns.RegisterModule("PartyCalls", PartyCalls)

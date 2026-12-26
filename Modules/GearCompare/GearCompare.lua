@@ -98,16 +98,25 @@ local function GuessedSteps(ratings)
     return steps
 end
 
+local starts = {}
+
+local function Saved(specID)
+    return ns.db.gearCompareSteps and ns.db.gearCompareSteps[specID]
+end
+
 local function Steps(specID)
+    if Saved(specID) or starts[specID] then return Saved(specID) or starts[specID] end
+    local now = readings or Read()
+    if not now then return nil end
+    local guide = Guides(specID)[1]
+    starts[specID] = guide and guide.steps or GuessedSteps(now.rating)
+    return starts[specID]
+end
+
+local function Save(specID, steps)
     ns.db.gearCompareSteps = ns.db.gearCompareSteps or {}
-    local saved = ns.db.gearCompareSteps
-    if not saved[specID] then
-        local now = readings or Read()
-        if not now then return nil end
-        local guide = Guides(specID)[1]
-        saved[specID] = guide and guide.steps or GuessedSteps(now.rating)
-    end
-    return saved[specID]
+    ns.db.gearCompareSteps[specID] = steps
+    starts[specID] = nil
 end
 
 local function CurrentSteps()
@@ -158,6 +167,7 @@ local function State()
     local now = Read()
     local saved = now and Steps(specID)
     if not saved then return false end
+    Save(specID, saved)
 
     local worn, complete = {}, true
     for _, slot in ipairs(Rules.WORN_SLOTS) do
@@ -411,7 +421,7 @@ function GearCompare.OnSwitch(enabled)
     end
 end
 
-local Preview = { columnMin = 520 }
+local Preview = { columnMin = 588 }
 GearCompare.Preview = Preview
 local pane, sample
 
@@ -467,6 +477,7 @@ end
 
 local function ViewCurrent()
     if orderPage then orderPage:Commit() end
+    wipe(starts)
     View((Spec()))
 end
 
@@ -475,9 +486,17 @@ local function Replace(steps)
     local specID = Viewed()
     if not specID then return end
     local old = ViewedSteps()
-    if Import.Write(old) == Import.Write(steps) then return end
-    replaced[specID] = old
-    ns.db.gearCompareSteps[specID] = steps
+    local same = Import.Write(old) == Import.Write(steps)
+    if same and Saved(specID) then return end
+    if not same then replaced[specID] = old end
+    Save(specID, steps)
+    Changed()
+end
+
+local function Edited()
+    local steps = ViewedSteps()
+    unread, steps.guess = false, nil
+    if Viewed() then Save(Viewed(), steps) end
     Changed()
 end
 
@@ -592,17 +611,12 @@ function GearCompare.Pages(page)
     order:Note({ text = "No stat found in that text. The order stays as it was.", color = Look.COLORS.worse, visible = function() return unread end })
     Rows.Add(order, { steps = ViewedSteps, names = StatNames,
         weights = function() return Rules.Weights(ViewedSteps(), Options().top, Options().low) end,
-        changed = function()
-            unread = false
-            ViewedSteps().guess = nil
-            Changed()
-        end })
+        changed = Edited })
     order:Button({ label = "Add a stat", width = 180, visible = function() return #ViewedSteps() > 0 and #ViewedSteps() < Rules.MAX_STEPS end,
         tooltip = "Adds a place at the end. A stat can stand many times: until a percent or a rating first, later again.",
         onClick = function()
             Rules.AddStep(ViewedSteps(), "vers")
-            ViewedSteps().guess = nil
-            Changed()
+            Edited()
         end })
     order:Note({ text = Goals, visible = function() return Goals() ~= "" end })
     order:Button({ label = "Start over from my stats", width = 180,

@@ -71,6 +71,12 @@ describe("save indicator preview", function()
             db = {},
             IsOn = function() return on end,
             RegisterModule = function() end,
+            PageTable = function(_, field, repair)
+                return setmetatable({}, { __index = function(_, key)
+                    ns.db[field] = ns.db[field] or repair({})
+                    return ns.db[field][key]
+                end })
+            end,
             ApplyDefaults = function(target, defaults)
                 for k, v in pairs(defaults) do
                     if target[k] == nil then target[k] = v end
@@ -109,8 +115,8 @@ describe("save indicator preview", function()
         assert.is_truthy(byLabel["Fade until mouse-over"])
         assert.is_truthy(byLabel["Opacity when faded"])
         assert.is_nil(byLabel["Move panels"])
-        assert.is_false(ns.db.saveIndicatorRow.fade)
-        assert.equals(0, ns.db.saveIndicatorRow.fadeAlpha)
+        assert.is_false(byLabel["Fade until mouse-over"].get())
+        assert.equals(0, byLabel["Opacity when faded"].get())
     end)
 
     it("shows the sample row in Move panels mode and lets it drag only then", function()
@@ -121,7 +127,7 @@ describe("save indicator preview", function()
         end
         _G.AuraContainerSortMethod = {}
         _G.C_StringUtil = { CreateNumericRuleFormatter = function() return { SetBreakpoints = function() end } end }
-        _G.LibStub = function() return { dock = { panels = {} }, Dock = { MergeFrame = function() end } } end
+        _G.LibStub = function() return { T = { gold = { 1, 0.82, 0 } }, dock = { panels = {} }, Dock = { MergeFrame = function() end } } end
         ns.SaveIndicator.Enable()
         ns.SaveCenter.ToggleDemo()
         local p = preview()
@@ -189,7 +195,7 @@ describe("save indicator preview", function()
     end)
 
     it("asks for the same column as the raid marker page, two grid columns wide", function()
-        assert.equals(476, ns.SaveIndicator.Preview.columnMin)
+        assert.equals(478, ns.SaveIndicator.Preview.columnMin)
     end)
 
     it("draws nothing while the pane is hidden", function()

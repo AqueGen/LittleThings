@@ -9,6 +9,7 @@ local WIDTH = 214
 local PAD = 10
 local ROW_HEIGHT = 20
 local MAX_ROWS = 5
+local SAMPLE = { { 14, "Murder Row", "You" }, { 12, "Skyreach", "Bark" }, { 10, "Pit of Saron", "Doom" } }
 
 local keys = {}
 local panel
@@ -43,16 +44,34 @@ local function Members()
     return members
 end
 
-local function Row(index)
-    local text = rows[index]
-    if text then return text end
-    text = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+local function Row(parent, index)
+    local text = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     text:SetPoint("TOPLEFT", PAD + 2, -PAD - 22 - (index - 1) * ROW_HEIGHT)
     text:SetPoint("RIGHT", -PAD - 2, 0)
     text:SetHeight(ROW_HEIGHT)
     text:SetJustifyH("LEFT")
-    rows[index] = text
     return text
+end
+
+local function Write(text, level, dungeon, name)
+    text:SetText(("|cffffd100+%d|r %s  |cff999999%s|r"):format(level, dungeon, name))
+end
+
+local function Height(count)
+    return PAD * 2 + 22 + count * ROW_HEIGHT
+end
+
+local function Skin(parent)
+    local frame = CreateFrame("Frame", nil, parent, "TooltipBackdropTemplate")
+    frame:SetWidth(WIDTH)
+    local background = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+    background:SetPoint("TOPLEFT", 3, -3)
+    background:SetPoint("BOTTOMRIGHT", -3, 3)
+    background:SetColorTexture(0.04, 0.04, 0.06, 0.96)
+    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    title:SetPoint("TOPLEFT", PAD, -PAD)
+    title:SetText("Group keystones")
+    return frame
 end
 
 local function Refresh()
@@ -64,14 +83,14 @@ local function Refresh()
     for index = 1, shown do
         local row = list[index]
         local dungeon = C_ChallengeMode.GetMapUIInfo(row.challengeMapID) or "?"
-        local text = Row(index)
-        text:SetText(("|cffffd100+%d|r %s  |cff999999%s|r"):format(row.level, dungeon, Ambiguate(row.name, "short")))
-        text:Show()
+        rows[index] = rows[index] or Row(panel, index)
+        Write(rows[index], row.level, dungeon, Ambiguate(row.name, "short"))
+        rows[index]:Show()
     end
     for index = shown + 1, #rows do
         rows[index]:Hide()
     end
-    panel:SetHeight(PAD * 2 + 22 + shown * ROW_HEIGHT)
+    panel:SetHeight(Height(shown))
     if ns.ApplicantFilter and ns.ApplicantFilter.PlaceBeside then ns.ApplicantFilter.PlaceBeside(panel) end
     panel:SetShown(shown > 0)
 end
@@ -88,17 +107,9 @@ end
 
 local function Build()
     local creation = Creation()
-    panel = CreateFrame("Frame", nil, creation, "TooltipBackdropTemplate")
-    panel:SetWidth(WIDTH)
+    panel = Skin(creation)
     panel:SetClampedToScreen(true)
     panel:EnableMouse(true)
-    local background = panel:CreateTexture(nil, "BACKGROUND", nil, -8)
-    background:SetPoint("TOPLEFT", 3, -3)
-    background:SetPoint("BOTTOMRIGHT", -3, 3)
-    background:SetColorTexture(0.04, 0.04, 0.06, 0.96)
-    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOPLEFT", PAD, -PAD)
-    title:SetText("Group keystones")
     panel:Hide()
 
     creation:HookScript("OnShow", function()
@@ -133,5 +144,15 @@ function PartyKeys.OnSwitch(on)
     Refresh()
 end
 
+function PartyKeys.Sample(parent)
+    local frame = Skin(parent)
+    for index, key in ipairs(SAMPLE) do
+        Write(Row(frame, index), unpack(key))
+    end
+    frame:SetHeight(Height(#SAMPLE))
+    return frame
+end
+
+ns.PartyKeys = PartyKeys
 PartyKeys.key = "partyKeys"
 ns.RegisterModule("PartyKeys", PartyKeys)

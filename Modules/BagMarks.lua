@@ -20,7 +20,7 @@ local function ContainerFrames()
     return frames
 end
 
-local function NewIcon(button, mark)
+function BagMarks.NewIcon(button, mark)
     local marker = button:CreateTexture(nil, "OVERLAY", nil, 7)
     marker:SetAtlas(mark.atlas)
     marker:SetSize(MARKER_SIZE, MARKER_SIZE)
@@ -35,7 +35,7 @@ local function PaintFrame(frame)
             on = on == true
             local marker = mark.markers[button]
             if on and not marker then
-                marker = (mark.NewMarker or NewIcon)(button, mark)
+                marker = (mark.NewMarker or BagMarks.NewIcon)(button, mark)
                 mark.markers[button] = marker
             end
             if marker then

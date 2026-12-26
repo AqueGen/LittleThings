@@ -108,7 +108,7 @@ describe("PanelDock.Hovered", function()
       member = panel({ pos = { dockTo = "root" } }),
       other = panel({}),
     }
-    lib = { dock = { panels = panels }, Dock = {
+    lib = { T = { gold = { 1, 0.82, 0 } }, dock = { panels = panels }, Dock = {
       Hovered = function() return false end,
       Members = function(id) return id == "root" and { "member" } or {} end,
     } }
@@ -147,7 +147,7 @@ describe("PanelDock.GhostDrag", function()
     function state.target:GetTop() return 20 end
     function state.target:GetRight() return 30 end
     function state.target:GetBottom() return 5 end
-    _G.LibStub = function() return { dock = { panels = { raidMarkers = { spec = { frame = state.target } } } }, Dock = {
+    _G.LibStub = function() return { T = { gold = { 1, 0.82, 0 } }, dock = { panels = { raidMarkers = { spec = { frame = state.target } } } }, Dock = {
       Snap = function(id, rect)
         calls[#calls + 1] = { "Snap", id, rect and { rect.x, rect.y, rect.w, rect.h } }
         if rect then return state.snapTo[1], state.snapTo[2], state.tid, state.side end
@@ -260,7 +260,7 @@ describe("PanelDock.GhostDrag", function()
     function state.target:GetWidth() return 200 end
     function state.target:GetHeight() return 60 end
     state.snapTo = nil
-    _G.LibStub = function() return { dock = { panels = { raidMarkers = { spec = { frame = state.target } } } }, Dock = {
+    _G.LibStub = function() return { T = { gold = { 1, 0.82, 0 } }, dock = { panels = { raidMarkers = { spec = { frame = state.target } } } }, Dock = {
       Snap = function(_, rect)
         calls[#calls + 1] = "Snap"
         if rect and math.abs(rect.y - 166) <= 16 and rect.x < 300 and rect.x + rect.w > 100 then
@@ -538,7 +538,7 @@ describe("PanelDock.Options merge", function()
     }
     members = {}
     _G.InCombatLockdown = function() return false end
-    _G.LibStub = function() return { dock = { panels = panels }, Dock = {
+    _G.LibStub = function() return { T = { gold = { 1, 0.82, 0 } }, dock = { panels = panels }, Dock = {
       Members = function(id) return members[id] or {} end,
       Undock = function() end,
     } } end

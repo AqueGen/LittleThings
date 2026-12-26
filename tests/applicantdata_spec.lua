@@ -132,7 +132,7 @@ describe("Data.Group, unassigned roles", function()
       player = { class = "PALADIN", role = "NONE" },
       party1 = { class = "ROGUE", role = "NONE" },
     } })
-    _G.GetSpecialization = function() return 2 end
+    _G.C_SpecializationInfo = { GetSpecialization = function() return 2 end }
     _G.GetSpecializationRole = function(index) return index == 2 and "TANK" or nil end
     local group = load().Group({ fiveMan = true })
     assert.same({ TANK = 0, HEALER = 1, DAMAGER = 2 }, group.open)
@@ -146,7 +146,7 @@ describe("Data.Group members", function()
       party1 = { name = "Ктулху", realm = "Gordunni", class = "MAGE", role = "NONE" },
       party2 = { name = "Medvedyk", realm = "", class = "DRUID", role = "HEALER" },
     } })
-    _G.GetSpecialization = function() return 2 end
+    _G.C_SpecializationInfo = { GetSpecialization = function() return 2 end }
     _G.GetSpecializationRole = function(index) return index == 2 and "TANK" or nil end
     assert.same({
       { name = "Borshbringer", realm = "TarrenMill", class = "PALADIN", role = "TANK" },

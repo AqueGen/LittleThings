@@ -111,6 +111,15 @@ describe("journal loot preview", function()
         assert.is_nil(pane.off)
     end)
 
+    it("gives the row its place before it paints the icons, so the armor type can move out of their way", function()
+        options()
+        local seen
+        pane.Fit = function() seen = #shownIcons() end
+        module.Preview.Refresh()
+        assert.equals(0, seen)
+        assert.equals(2, #shownIcons())
+    end)
+
     it("folds icons for all classes and follows icon size", function()
         local byLabel = options()
         byLabel["All classes"].set(true)

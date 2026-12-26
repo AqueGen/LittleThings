@@ -49,10 +49,21 @@ local function AddBlizzardCVarCheck(group, cvar, label, hint, tooltip)
     })
 end
 
+local STRATA_NAMES = {
+    BACKGROUND = "Behind everything",
+    LOW = "Behind other windows",
+    MEDIUM = "Normal",
+    HIGH = "Above other windows",
+    DIALOG = "Above dialogs",
+    FULLSCREEN = "Above full-screen windows",
+    FULLSCREEN_DIALOG = "Above full-screen dialogs",
+    TOOLTIP = "Above everything",
+}
+
 local function StrataOptions()
     local list = {}
     for _, strata in ipairs(ns.Presence.STRATA_ORDER) do
-        list[#list + 1] = { value = strata, text = strata }
+        list[#list + 1] = { value = strata, text = STRATA_NAMES[strata] or strata }
     end
     return list
 end
@@ -86,10 +97,13 @@ local function BuildBehaviourOptions(page)
             ns.db.strata = value
             Wrap(ns.Presence.ApplyStrata)()
         end })
+end
 
-    local blizzard = page:Group(DAMAGE_METER_LABEL .. " (Blizzard)")
-    AddBlizzardCVarCheck(blizzard, "damageMeterEnabled", ENABLE_DAMAGE_METER, "Turns Blizzard's damage meter on or off", ENABLE_DAMAGE_METER_TOOLTIP)
-    AddBlizzardCVarCheck(blizzard, "damageMeterResetOnNewInstance", AUTO_RESET_DAMAGE_METER, "Clears the meter data when you enter a new instance", AUTO_RESET_DAMAGE_METER_TOOLTIP)
+local function BuildBlizzardOptions(page)
+    local group = page:Group(DAMAGE_METER_LABEL .. " (Blizzard)")
+    group.enabled = nil
+    AddBlizzardCVarCheck(group, "damageMeterEnabled", ENABLE_DAMAGE_METER, "Turns Blizzard's damage meter on or off", ENABLE_DAMAGE_METER_TOOLTIP)
+    group:Note("Auto reset: Options, Gameplay Enhancements. From 12.2: the gear menu of a meter window.")
 end
 
 function Config.Open()
@@ -103,9 +117,15 @@ end
 local UI = LibStub("LibVelvet-1.0")
 local T = ns.Widgets.THEME
 local LINE_H = 22
+local ALWAYS, OUT_OF_COMBAT = {}, { combatLocked = true }
 
 local windowPage
 local rows = {}
+
+-- Only then may the rows touch the meter: before the reload that starts the module it must stay as Blizzard left it
+local function Ready()
+    return active and ns.IsOn("damageMeter") and ns.IsAvailable()
+end
 
 local RefreshWindowPanel
 
@@ -138,9 +158,9 @@ end
 -- exactly as a mouse resize would. The refresh afterwards shows the clamped
 -- value rather than what was typed - silently ignoring an out-of-range request
 -- would be worse than correcting it in front of the user.
-local function SizeBox(parent, index, dimension)
+local function SizeBox(group, parent, index, dimension)
     return Input(parent, 44, 4, function(self)
-        if InCombatLockdown() then return end
+        if group:Locked(OUT_OF_COMBAT) then return end
         local window = ns.Windows.Get(index)
         local value = tonumber(self:GetText())
         if window and value then
@@ -153,19 +173,8 @@ local function SizeBox(parent, index, dimension)
     end)
 end
 
--- Windows.Indices only lists a Blizzard window once it has been shown; the
--- page lists all three slots so a hidden one still has a box saying how to
--- bring it back. RefreshRow already handles a nil window.
-local function PanelIndices()
-    local present = {}
-    for index = 1, ns.Windows.BLIZZARD_WINDOW_COUNT do
-        present[index] = true
-    end
-    return ns.Windows.SortedIndices(present)
-end
-
 local function Check(parent, text, onClick)
-    local check = UI.Checkbox(parent, 16)
+    local check = UI.Checkbox(parent, LINE_H)
     check.label = Text(check)
     check.label:SetPoint("LEFT", check, "RIGHT", 4, 0)
     check.label:SetText(text)
@@ -176,20 +185,28 @@ end
 
 local function Paint(control, enabled)
     control:SetEnabled(enabled)
+    control:SetAlpha(enabled and 1 or 0.6)
     control.label:SetTextColor(unpack(enabled and T.text or T.muted))
 end
 
-local function CreateRow(parent, index)
-    local row = {}
+local function Before(parent, name, previous, gap)
+    local label = Text(parent, nil, true)
+    label:SetPoint("LEFT", previous, "RIGHT", gap, 0)
+    label:SetText(name)
+    return label
+end
+
+local function CreateRow(group, index)
+    local parent, row = group.frame, { group = group }
 
     row.sizeLine = CreateFrame("Frame", nil, parent)
     row.sizeLine:SetSize(520, LINE_H)
     row.Size = Text(row.sizeLine, 70)
     row.Size:SetPoint("LEFT")
-    row.Width = SizeBox(row.sizeLine, index, "width")
-    row.Width:SetPoint("LEFT", row.Size, "RIGHT", 12, 0)
-    row.Height = SizeBox(row.sizeLine, index, "height")
-    row.Height:SetPoint("LEFT", row.Width, "RIGHT", 8, 0)
+    row.Width = SizeBox(group, row.sizeLine, index, "width")
+    row.Width:SetPoint("LEFT", Before(row.sizeLine, "width", row.Size, 12), "RIGHT", 6, 0)
+    row.Height = SizeBox(group, row.sizeLine, index, "height")
+    row.Height:SetPoint("LEFT", Before(row.sizeLine, "height", row.Width, 12), "RIGHT", 6, 0)
 
     -- Shown, not offered: locking from our stack writes the window's isLocked,
     -- its OnUpdate reads it through CanMoveOrResize and then writes
@@ -199,16 +216,14 @@ local function CreateRow(parent, index)
     row.Locked = Text(row.sizeLine, 50)
     row.Locked:SetPoint("LEFT", row.Height, "RIGHT", 16, 0)
     row.Note = Text(row.sizeLine, nil, true)
-    row.Note:SetPoint("LEFT", row.Locked, "RIGHT", 16, 0)
+    row.Note:SetPoint("LEFT", row.Height, "RIGHT", 16, 0)
 
     row.linkLine = CreateFrame("Frame", nil, parent)
     row.linkLine:SetSize(520, LINE_H)
     row.Link = Text(row.linkLine, 160)
     row.Link:SetPoint("LEFT")
-    row.GapLabel = Text(row.linkLine, nil, true)
-    row.GapLabel:SetPoint("LEFT", row.Link, "RIGHT", 12, 0)
-    row.GapLabel:SetText("gap")
     row.Gap = Input(row.linkLine, 36, 3, function(self)
+        if group:Locked(ALWAYS) then return end
         local link = ns.charDb.links[index]
         local value = tonumber(self:GetText())
         if link and value then
@@ -216,13 +231,14 @@ local function CreateRow(parent, index)
             ns.Snap.ApplyLink(index)
         end
     end)
-    row.Gap:SetPoint("LEFT", row.GapLabel, "RIGHT", 8, 0)
+    row.Gap:SetPoint("LEFT", Before(row.linkLine, "gap", row.Link, 12), "RIGHT", 6, 0)
 
     -- The axis the windows are joined across follows through anchors and is
     -- clean; the other one is a one-off copy that needs a reload.
     local function SetMatch(flag, checked)
-        local link = ns.charDb.links[index]
+        local link = not group:Locked(OUT_OF_COMBAT) and ns.charDb.links[index]
         if not link then
+            RefreshWindowPanel()
             return
         end
         link[flag] = checked
@@ -243,12 +259,14 @@ local function CreateRow(parent, index)
     row.Detach = ns.Widgets.Button(row.buttonLine, "Detach", 80)
     row.Detach:SetPoint("LEFT")
     row.Detach:SetScript("OnClick", function()
+        if group:Locked(ALWAYS) then return end
         ns.Snap.ClearLink(index)
         RefreshWindowPanel()
     end)
     row.Remove = ns.Widgets.Button(row.buttonLine, "Hide", 80)
     row.Remove:SetPoint("LEFT", row.Detach, "RIGHT", 8, 0)
     row.Remove:SetScript("OnClick", function()
+        if group:Locked(ALWAYS) then return end
         ns.Windows.Hide(index)
         RefreshWindowPanel()
     end)
@@ -264,41 +282,42 @@ local SIDE_NAMES = {
     ["TOPRIGHT|TOPLEFT"] = "left of",
 }
 
+local function PaintBox(box, enabled, text)
+    if not enabled and box:HasFocus() then box:ClearFocus() end
+    box:SetEnabled(enabled)
+    -- Never overwrite a box the user is typing in: the poll runs while the page is open
+    if not box:HasFocus() then box:SetText(text) end
+end
+
 local function RefreshRow(row, index)
-    local window = ns.Windows.Get(index)
+    local ready = not row.group:Locked(ALWAYS)
+    local window = ready and ns.Windows.Get(index) or nil
     local isPrimary = index == 1
     local link = ns.charDb.links[index]
     local shown = window ~= nil and window:IsShown()
     local fighting = InCombatLockdown()
+    local width = shown and math.floor(window:GetWidth() + 0.5) or ""
+    local height = shown and math.floor(window:GetHeight() + 0.5) or ""
 
     if shown then
-        row.Size:SetText(("%d x %d"):format(window:GetWidth(), window:GetHeight()))
+        row.Size:SetText(("%d x %d"):format(width, height))
     else
-        row.Size:SetText("hidden")
+        row.Size:SetText(ready and "hidden" or "")
     end
+    row.Link:SetTextColor(unpack(ready and T.text or T.muted))
 
     -- Window 1 gets the size boxes too: Windows.SetSize routes it through
     -- Edit Mode. A locked window keeps them, greyed out, so the page says
     -- why the edit is refused instead of swallowing it.
     local resizable = shown and (index == 1 or window:CanMoveOrResize())
-    row.Width:SetEnabled(resizable and not fighting)
-    row.Height:SetEnabled(resizable and not fighting)
-
-    -- Never overwrite a box the user is typing in; the throttled refresh below
-    -- runs while the page is open, and hiding the window from this same row is
-    -- enough to take the shown branch out from under a half-typed number.
-    if not row.Width:HasFocus() then
-        row.Width:SetText(shown and math.floor(window:GetWidth() + 0.5) or "")
-    end
-    if not row.Height:HasFocus() then
-        row.Height:SetText(shown and math.floor(window:GetHeight() + 0.5) or "")
-    end
+    PaintBox(row.Width, resizable and not fighting, width)
+    PaintBox(row.Height, resizable and not fighting, height)
 
     row.Locked:SetText((shown and not isPrimary and window:IsLocked()) and "locked" or "")
 
     if isPrimary then
         row.Note:SetText("Size comes from Edit Mode.")
-    elseif not shown then
+    elseif ready and not shown then
         row.Note:SetText("Show new window in a meter's gear menu brings it back.")
     else
         row.Note:SetText("")
@@ -310,23 +329,21 @@ local function RefreshRow(row, index)
     else
         row.Link:SetText("not attached")
     end
-    row.Gap:SetEnabled(link ~= nil and not isPrimary)
-    if not row.Gap:HasFocus() then
-        row.Gap:SetText(link and (link.gap or 0) or "")
-    end
+    local linked = ready and link ~= nil and not isPrimary
+    PaintBox(row.Gap, linked, link and (link.gap or 0) or "")
 
     row.MatchWidth:SetChecked(link and link.matchWidth or false)
-    Paint(row.MatchWidth, link ~= nil and not isPrimary and not fighting)
+    Paint(row.MatchWidth, linked and not fighting)
     row.MatchHeight:SetChecked(link and link.matchHeight or false)
-    Paint(row.MatchHeight, link ~= nil and not isPrimary and not fighting)
-    Paint(row.Detach, link ~= nil and not isPrimary)
+    Paint(row.MatchHeight, linked and not fighting)
+    Paint(row.Detach, linked)
 
     -- Hiding is the only direction that is clean from addon code; see Windows.Hide.
     Paint(row.Remove, not isPrimary and shown)
 end
 
 function RefreshWindowPanel()
-    if not windowPage or not windowPage:IsShown() then
+    if not windowPage or not windowPage:IsShown() or not Ready() then
         return
     end
     for index, row in pairs(rows) do
@@ -334,32 +351,24 @@ function RefreshWindowPanel()
     end
 end
 
--- The page deliberately offers no way to attach a window: snapping is a drag
--- gesture, and a control duplicating it would be a second way to do the same
--- thing. The page shows the link, its gap, its match flags and a Detach button.
-function Config.Pages(page)
-    BuildBehaviourOptions(page)
-end
-
-local function BuildWindowsPage(page)
-    if not ns.db.damageMeter or not ns.IsAvailable() then
-        page:Group("Meter windows"):Note("Switch the Damage meter module on and reload to manage its windows here.")
+local function BuildWindows(page)
+    local intro = page:Group("Meter windows")
+    if not ns.IsAvailable() then
+        intro:Note("Blizzard's damage meter is not in this game, so there are no windows to set up.")
         return
     end
+    intro:Note({ text = "Works after /reload.", color = T.gold, visible = function() return ns.IsOn("damageMeter") and not active end })
+    intro:Note("A typed or matched size needs a /reload, the addon offers it. Dragging, snapping and the gap do not.")
+    intro:Note("Type a number and press Enter. The gap is the space to the attached window. Detach unlinks a window, Hide closes it.")
 
-    page.hintsBelow = true
-    page:Group("Meter windows"):Note("The size boxes, and match height on stacked windows (match width on side-by-side ones) go through Blizzard's code and need a /reload afterwards - the addon offers one. Until then the meter can log errors in combat. Sizes stay as set after the reload. Dragging, snapping, the gap and the other match are always safe.")
-
-    for _, index in ipairs(PanelIndices()) do
+    for index = 1, ns.Windows.BLIZZARD_WINDOW_COUNT do
         local group = page:Group(index == 1 and "Window 1 (primary)" or ("Window " .. index))
-        local row = CreateRow(group.frame, index)
+        group.enabled = Ready
+        local row = CreateRow(group, index)
         rows[index] = row
-        local sizeHeight = ns.Widgets.AddHint(group, { hint = "Type a size and press Enter; it takes a reload" }, row.sizeLine, 520, LINE_H, 0)
-        local linkHeight = ns.Widgets.AddHint(group, { hint = "Gap to the attached window, and which sizes follow it" }, row.linkLine, 520, LINE_H, 0)
-        local buttonHeight = ns.Widgets.AddHint(group, { hint = "Detach unlinks this window; Hide closes it" }, row.buttonLine, 170, LINE_H, 0)
-        group:Add(row.sizeLine, sizeHeight, function() RefreshRow(row, index) end)
-        group:Add(row.linkLine, linkHeight)
-        group:Add(row.buttonLine, buttonHeight)
+        group:Add(row.sizeLine, LINE_H, function() RefreshRow(row, index) end)
+        group:Add(row.linkLine, LINE_H)
+        group:Add(row.buttonLine, LINE_H)
     end
 
     windowPage = page.frame
@@ -378,7 +387,14 @@ local function BuildWindowsPage(page)
     end)
 end
 
-ns.Window.Register("damageMeterWindows", BuildWindowsPage)
+-- The page deliberately offers no way to attach a window: snapping is a drag
+-- gesture, and a control duplicating it would be a second way to do the same
+-- thing. The page shows the link, its gap, its match flags and a Detach button.
+function Config.Pages(page)
+    BuildBehaviourOptions(page)
+    BuildWindows(page)
+    BuildBlizzardOptions(page)
+end
 
 Config.key = "damageMeter"
 ns.RegisterModule("Config", Config)

@@ -29,6 +29,7 @@ local function Word(row, x, text)
     word:SetPoint("LEFT", row, "LEFT", x, 0)
     word:SetTextColor(unpack(T.text))
     word:SetText(text or "")
+    row.words[#row.words + 1] = word
     return word
 end
 
@@ -38,9 +39,17 @@ function Rows.Add(group, spec)
     local rows, count = {}, 0
 
     local function Edit(change)
-        change(spec.steps())
-        spec.changed()
+        if not group:Locked(spec) then
+            change(spec.steps())
+            spec.changed()
+        end
         group.page:Refresh()
+    end
+
+    local function Stats()
+        local names, list = spec.names(), {}
+        for i, stat in ipairs(Rules.STATS) do list[i] = { value = stat, text = names[stat] } end
+        return list
     end
 
     local function Arrow(row, x, suffix, by, title)
@@ -79,7 +88,7 @@ function Rows.Add(group, spec)
 
     local function New(index)
         local row = CreateFrame("Frame", nil, holder)
-        row.index = index
+        row.index, row.words = index, {}
         row:SetSize(WIDTH, ROW_H)
         row:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -(index - 1) * STEP_H)
 
@@ -96,18 +105,10 @@ function Rows.Add(group, spec)
         end)
         Tip(row.tie, "Tied", "Worth the same as the stat above, for guides that write Haste = Mastery.")
 
-        row.stat = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
-        row.stat:SetPoint("LEFT", row, "LEFT", STAT_X, 0)
-        row.stat:SetWidth(STAT_W)
-        row.stat:SetupMenu(function(_, root)
-            local names = spec.names()
-            for _, stat in ipairs(Rules.STATS) do
-                root:CreateRadio(names[stat],
-                    function(value) return spec.steps()[index] ~= nil and spec.steps()[index].stat == value end,
-                    function(value) Edit(function(steps) steps[index].stat = value end) end,
-                    stat)
-            end
+        row.stat = UI.Dropdown(row, Stats, STAT_W, 22, function(value)
+            Edit(function(steps) steps[index].stat = value end)
         end)
+        row.stat:SetPoint("LEFT", row, "LEFT", STAT_X, 0)
 
         Word(row, STAT_X + STAT_W + 8, "until")
         row.goal = Box(row, STAT_X + STAT_W + 34, GOAL_W, "goal", Rules.Goal, "Until",
@@ -134,12 +135,13 @@ function Rows.Add(group, spec)
     end
 
     local function Show(box)
+        Widgets.PaintInput(group, box, spec)
         if not box:HasFocus() then box:SetText(box.input.get() or "") end
     end
 
     group:Add(holder, function() return math.max(count * STEP_H - (STEP_H - ROW_H), 1) end, function()
         local steps, weights = spec.steps(), spec.weights()
-        local ranks = Rules.Ranks(steps)
+        local ranks, enabled = Rules.Ranks(steps), not group:Locked(spec)
         count = #steps
         holder:SetSize(WIDTH, math.max(count * STEP_H, 1))
         for i, step in ipairs(steps) do
@@ -151,7 +153,12 @@ function Rows.Add(group, spec)
             row.tie:SetShown(i > 1)
             row.tieText:SetShown(i > 1)
             row.tie:SetChecked(step.tie == true)
-            row.stat:GenerateMenu()
+            row.stat:Select(step.stat)
+            Widgets.PaintArrow(row.up, enabled)
+            Widgets.PaintArrow(row.down, enabled)
+            for _, control in ipairs({ row.tie, row.stat, row.remove }) do control:SetEnabled(enabled) end
+            row.remove.label:SetTextColor(unpack(enabled and T.text or T.muted))
+            for _, word in ipairs(row.words) do word:SetTextColor(unpack(enabled and T.text or T.muted)) end
             Show(row.goal)
             row.unit:SetText(step.goal and Rules.IsRating(step.goal) and "rating" or "%")
             Show(row.worth)

@@ -32,9 +32,6 @@ local function Options()
         ns.ApplyDefaults(ns.db.journalLootOptions, JournalLoot.defaults)
         options = ns.db.journalLootOptions
     end
-    if not CORNERS[options.corner] then
-        options.corner = JournalLoot.defaults.corner
-    end
     return options
 end
 
@@ -120,7 +117,7 @@ local function SetEntry(texture, entry)
 end
 
 local function Corner()
-    return CORNERS[Options().corner]
+    return CORNERS[Options().corner] or CORNERS[JournalLoot.defaults.corner]
 end
 
 local ARMOR_GAP = 3
@@ -263,10 +260,10 @@ local function Option(key, spec)
     return spec
 end
 
-local Preview = { columnMin = 476 }
+local Preview = { columnMin = 478 }
 JournalLoot.Preview = Preview
 
-local CAPTION = "Preview: a sample loot row that drops for every healer and two of your specializations"
+local CAPTION = "Preview: a sample row of the loot list"
 local OFF = "Journal loot is off. Turn it on above to see the icons in the Adventure Guide."
 local ROW_W, ROW_H, ROW_ICON = 321, 46, 36
 
@@ -324,7 +321,6 @@ function Preview.Refresh()
             if class.id == classID then scanned[1] = class end
         end
     end
-    PaintEntries(row, Icons.For(DemoSpecs(classID), scanned, Options().allClasses))
     local h = ROW_H
     lootBar:SetShown(Options().lootSpecButtons)
     if Options().lootSpecButtons then
@@ -336,6 +332,8 @@ function Preview.Refresh()
     host:SetSize(ROW_W, h)
     pane:SetOff(not ns.IsOn("journalLoot") and OFF or nil)
     pane:Fit(host, ROW_W, h)
+    -- After Fit: until the row has a place, the icons cannot tell the armor type to make room
+    PaintEntries(row, Icons.For(DemoSpecs(classID), scanned, Options().allClasses))
 end
 
 function JournalLoot.Pages(page)

@@ -171,7 +171,7 @@ describe("Reminders", function()
     assert.is_true(ns.db.reminderCharacters["Aque-Kazzak"].waiting)
     state.vault = false
     fire("WEEKLY_REWARDS_UPDATE")
-    assert.same({ "3 Currency 3418 held" }, texts())
+    assert.same({ "You have 3 Currency 3418" }, texts())
     assert.is_false(ns.db.reminderCharacters["Aque-Kazzak"].waiting)
   end)
 
@@ -180,7 +180,7 @@ describe("Reminders", function()
     state.held[3445] = 20
     fire("PLAYER_ENTERING_WORLD", true, false)
     run()
-    assert.same({ "1 piece to upgrade, 20 Currency 3445 held" }, texts())
+    assert.same({ "1 piece to upgrade, you have 20 Currency 3445" }, texts())
     state.upgrade.helm = { trackStringID = 974, currentLevel = 6, maxLevel = 6 }
     fire("CURRENCY_DISPLAY_UPDATE")
     fire("PLAYER_EQUIPMENT_CHANGED")

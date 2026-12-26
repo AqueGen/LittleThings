@@ -74,11 +74,11 @@ function Rules.Lines(input)
     for _, crest in ipairs(options.crests and input.crests or {}) do
         local pieces = crest.pieces == 1 and "1 piece" or crest.pieces .. " pieces"
         lines[#lines + 1] = { key = "crests", currency = crest.currency,
-            text = ("%s to upgrade, %d %s held"):format(pieces, crest.crests, input.currencyName(crest.currency)) }
+            text = ("%s to upgrade, you have %d %s"):format(pieces, crest.crests, input.currencyName(crest.currency)) }
     end
     if options.rolls and input.rolls > 0 then
         lines[#lines + 1] = { key = "rolls", currency = Rules.BONUS_ROLL,
-            text = ("%d %s held"):format(input.rolls, input.currencyName(Rules.BONUS_ROLL)) }
+            text = ("You have %d %s"):format(input.rolls, input.currencyName(Rules.BONUS_ROLL)) }
     end
     for _, other in ipairs(options.others and input.others or {}) do
         lines[#lines + 1] = { key = "others", class = other.class,

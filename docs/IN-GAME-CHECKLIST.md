@@ -67,10 +67,10 @@ Needs two Edit Mode layouts whose damage meter sits in a different place, and wh
 ## 6. Settings pages
 
 - [ ] Fresh profile: Damage meter, Group leader icons, Raid marker panel, Character panel and Performance are off, Group finder and Journal loot are on, each module's switch on its page with its description. A profile adopted from Damage Meter Companion keeps the damage meter on; a profile with any group finder tool on has Group finder on.
-- [ ] Switch Journal loot on: its options appear on its page at once. Switch it off: the options go and only the switch and description stay, and the menu entry greys.
-- [ ] Switch Group finder on: its page shows Sort Mythic+ applicants, Applicant filter panel, Group keystones and Warcraft Logs link, all ticked, each with its options under it. Untick one: its options go and the feature stops (the filter panel hides, the menu entry goes). Group finder off: every tool stops at once and the page shows only the switch and description, and the tools keep their own ticks for next time.
-- [ ] The behaviour page has readable numbers, snapping, snap distance, idle transparency, layer, and at the bottom a Blizzard section with Enable Damage Meter and Auto Reset that mirror Gameplay Enhancements both ways.
-- [ ] The menu has Damage meter and Meter windows entries. The Meter windows page lists three rows. A hidden slot says "hidden" and points at the gear menu's Show new window; there is no way to show a window from the page. Window 1's size boxes route through Edit Mode; a size Edit Mode refuses prints a message.
+- [ ] Switch Journal loot on: its options appear on its page at once. Switch it off: the options stay with their values, grey and locked, and the menu entry greys.
+- [ ] Switch Group finder on: its page shows Sort Mythic+ applicants, Applicant filter panel, Group keystones and Warcraft Logs link, all ticked, each with its options under it. Untick one: its options go grey and the feature stops (the filter panel hides, the menu entry goes). Group finder off: every tool stops at once, all rows are grey and the tools keep their own ticks for next time.
+- [ ] The Damage meter page has readable numbers, snapping, snap distance, idle transparency and the draw layer in words, then the three windows, and at the bottom a Blizzard section with Enable Damage Meter that mirrors Gameplay Enhancements both ways. Auto reset has no switch here, one line says where the game keeps it; the value set in the game stays.
+- [ ] The Damage meter page lists the three windows. Switch the module on and answer Later to the reload: the rows stay grey and a line says "Works after /reload."; the meter does not change. A hidden slot says "hidden" and points at the gear menu's Show new window; there is no way to show a window from the page. Window 1's size boxes route through Edit Mode; a size Edit Mode refuses prints a message.
 - [ ] Typing an out-of-range width comes back clamped. A locked window's boxes are greyed.
 - [ ] The page shows "locked" next to a window locked from its gear menu and nothing once it is unlocked there; `/lt taint` after either stays clean.
 - [ ] **Lock window 2 from the panel, reload, fight, open window 2's gear menu in combat**: it opens, BugSack stays empty. (Without the reload the gear menu errors in combat - known, accepted.)
@@ -82,11 +82,15 @@ Needs two Edit Mode layouts whose damage meter sits in a different place, and wh
 ## Settings window
 
 - [ ] `/lt` opens the window; `/lt` again while open keeps it open on the same page. Esc and the X close it. Game > Options > AddOns > LittleThings shows a short page with Open LittleThings, which closes the game's options and opens the window. The damage meter gear menu's LittleThings settings opens the Damage meter page.
-- [ ] The menu shows Group finder (Group finder), Party and raid (Group leader icons, Party frames when solo, Raid marker panel, Group chat on Enter), Combat (Save indicator, Battle res guard, Damage meter, Meter windows), Character and loot (Character panel, Journal loot, Gear in bags), System (Performance). Switched-off modules are grey but open their page, which shows only the switch and the description; Meter windows instead shows a note asking to switch the Damage meter module on.
+- [ ] The menu shows Party and raid (Group finder, Raid marker panel, Party calls, Ask before leaving, Frames and chat), Combat (Save indicator, Battle res guard, Damage meter), Character and loot (Character panel, Equipment set slots, Journal loot, Better or worse gear, Do not forget, Gear in bags), System (Performance). A heading does nothing on a click. Frames and chat holds the switches of Group leader icons, Party frames when solo and Group chat on Enter; it is grey only when all three are off. Switched-off modules are grey but open their page, which shows every setting grey and locked.
 - [ ] Drag by the title moves the window, the corner grip resizes it, it never goes below 790x560 and never changes size by itself; the grip stays under the cursor. Position and size are the same after /reload.
-- [ ] Every page's controls do what the old Blizzard pages did: damage meter behaviour, layer, the two Blizzard switches, the Meter windows rows; both character panel bars; journal loot icons and loot spec buttons; group finder sections with their own switches; Memory, Graphics and Addons buttons. Values changed elsewhere (filter panel, /lt format) show on the page when it is opened again.
+- [ ] Every page's controls do what the old Blizzard pages did: damage meter behaviour, layer, Blizzard's switch, the window rows; both character panel bars; journal loot icons and loot spec buttons; group finder sections with their own switches; Memory, Graphics and Addons buttons. Values changed elsewhere (filter panel, /lt format) show on the page when it is opened again.
 - [ ] Changing Mythic+ sort by, Sort Mythic+ applicants or Damage meter offers a reload, as before.
-- [ ] Enter combat with the window open: module switches, the Blizzard meter switches, Graphics buttons, Collect garbage and the Meter windows size / match controls go grey; everything else still works; after combat they come back. Open the window in combat with /lt: it opens.
+- [ ] Enter combat with the window open: module switches, the Blizzard meter switch, Graphics buttons, Collect garbage and the size / match controls of the meter windows go grey; everything else still works; after combat they come back. Open the window in combat with /lt: it opens.
+- [ ] Open a drop-down near the bottom edge of the screen: the list opens above it. Escape closes the list and not the window. Entering combat closes an open list. A list next to a scrolled page closes when the page scrolls.
+- [ ] Better or worse gear at the default window size: every stat row ends inside its box, with the x button in full. Drag the window to 1043 wide: the preview is above the settings; at 1044 it is beside them.
+- [ ] Party calls, Gear in bags, Group finder and Battle res guard have a preview, beside the settings in a wide window and above them in a narrow one. It takes no click. With the module off it is dimmed and a line says so. The Party calls preview follows every option on the page; in Gear in bags and Group finder the picture of a tool that is off is dimmed.
+- [ ] Better or worse gear, another specialization's tab, change one row, /reload: the change is there, the other tabs are as before.
 - [ ] No new BugSack errors from any of the above, including opening each page once.
 - [ ] Performance page, Show addon CPU: the addon CPU window opens in front of the settings window; clicking either brings it forward.
 - [ ] A reload prompt or the Graphics confirmation shows in front of the window; if the window is clicked while one is open the popup can end up behind it - known, the popup stays until answered.
@@ -236,9 +240,12 @@ Switch on Battle res guard (Combat). It is off by default. Its page has an Ask b
 - [ ] In a key with a battle res charge left and a druid, death knight, warlock or paladin alive, die: the Release button gets a gold frame. A click on it opens the window above the death popup with "Battle res available: N" and "Can res: Name"; Blizzard's popup does not release.
 - [ ] Release anyway releases and the window and frame go. Wait for res closes the window, you stay dead, and the frame stays on Release.
 - [ ] Get battle ressed while the window is open: the window and frame go with the death popup.
+- [ ] Out of combat, dead, a second character starts a resurrection on you: the window opens by itself with "You are being resurrected" and "Do not release", and the Release button gets the gold frame. The cast is cancelled: both go. A second cast: the window opens again.
+- [ ] Wait for res during the cast closes the window; a click on Release opens it again. The cast ends: Blizzard's accept window shows and ours is gone. Decline: plain Release, no window until the next cast. Accept: nothing of ours stays on the screen.
+- [ ] The same with the switch for your current role off: no window, no frame.
 - [ ] Switch off the role of your current spec, die: plain Release, no frame.
 - [ ] No battle res class alive in the group (or the only one offline), die: plain Release, no frame. The caster dies while you are dead: the frame goes within a moment.
-- [ ] Open world or a dungeon outside a key, die: plain Release, no frame.
+- [ ] Open world or a dungeon outside a key, die with nobody resurrecting you: plain Release, no frame.
 - [ ] On a raid boss while the encounter suppresses release: no frame while Release is greyed.
 - [ ] Dead in a key, run `/run local c=C_Spell.GetSpellCharges(20484) print(c and c.currentCharges, c and issecretvalue(c.currentCharges))` and note whether the count is secret; the window's number matches the game's charge count.
 - [ ] Switch the module off while dead: the frame and window go at once and Release works.
@@ -286,7 +293,7 @@ Switch on Warband gear on the Gear in bags page. It is off by default.
 
 ## 19. Save indicator
 
-Switch on Save indicator (Combat). It is off by default. Its page has Save row (Time left, Damage reduction, Scale, Horizontal offset, Vertical offset, Test, Center horizontally, Reset position, Fade until mouse-over, Opacity when faded) and Tracked saves.
+Switch on Save indicator (Combat). It is off by default. Its page has Save row (Time left, Damage reduction, Scale, Horizontal offset, Vertical offset, Test, Centre horizontally, Reset position, Fade until mouse-over, Opacity when faded) and Tracked saves.
 
 - [ ] Solo, Sentinel: an icon below the centre of the screen with seconds inside and `-30%` under it; the number falls by 2 per stack in combat and turns orange at `-18%`.
 - [ ] Ardent Defender or Guardian of Ancient Kings: its own icon with `-30%` / `-50%`, stronger saves left of weaker ones, Sentinel left of a fixed 30% save.

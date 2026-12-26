@@ -1,7 +1,7 @@
 -- Copyright (c) 2026 AqueGen. All rights reserved. See LICENSE.
 local addonName, ns = ...
 
-local Preview = { columnMin = 476 }
+local Preview = { columnMin = 478 }
 ns.SaveRowPreview = Preview
 
 local CAPTION = "Preview: Sentinel and Pain Suppression on you"
@@ -22,7 +22,7 @@ function Preview.Refresh()
         row:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
         parts = ns.SaveCenter.DrawSamples(row)
     end
-    local db = ns.db.saveIndicatorRow
+    local db = ns.SaveIndicator.options
     ns.SaveCenter.PaintSamples(parts, db.showTime, db.showDR)
     row:SetScale(db.scale)
     local w, h = row:GetWidth() * db.scale, row:GetHeight() * db.scale

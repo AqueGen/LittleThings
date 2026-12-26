@@ -8,6 +8,7 @@ local T = Widgets.THEME
 local WhatsNew = {}
 
 local W, MAX_H, TITLE_H, FOOTER_H, PAD = 620, 520, 28, 38, 8
+local SCROLLBAR = 14 + PAD
 local DELAY = 2
 
 local frame, page
@@ -51,11 +52,11 @@ local function Build(rows)
     name:SetTextColor(unpack(T.gold))
     name:SetText("New in LittleThings")
 
-    local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    local scroll = LibStub("LibVelvet-1.0").ScrollFrame(frame)
     scroll:SetPoint("TOPLEFT", PAD, -TITLE_H)
-    scroll:SetPoint("BOTTOMRIGHT", -30, FOOTER_H)
+    scroll:SetPoint("BOTTOMRIGHT", -SCROLLBAR, FOOTER_H)
     local host = CreateFrame("Frame", nil, scroll)
-    host:SetSize(W - PAD - 30, 1)
+    host:SetSize(W - PAD - SCROLLBAR, 1)
     scroll:SetScrollChild(host)
 
     page = Widgets.NewPage(host)

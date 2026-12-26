@@ -138,13 +138,15 @@ end
 
 local HORIZONTAL = { right = true, left = true }
 
+function Rules.Wrap(grow, wrap)
+    if HORIZONTAL[grow] then return wrap == "up" and "up" or "down" end
+    return wrap == "left" and "left" or "right"
+end
+
 function Rules.Grid(count, o)
     local grow = o.grow or "right"
     local horizontal = HORIZONTAL[grow] or false
-    local wrap = o.wrap
-    if horizontal == (HORIZONTAL[wrap] or false) or not wrap then
-        wrap = horizontal and "down" or "right"
-    end
+    local wrap = Rules.Wrap(grow, o.wrap)
     local perRow = math.max(1, o.perRow or 1)
     local hDir = horizontal and grow or wrap
     local vDir = horizontal and wrap or grow

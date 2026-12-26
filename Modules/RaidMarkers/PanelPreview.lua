@@ -4,10 +4,10 @@ local addonName, ns = ...
 local Rules = ns.MarkerRules
 local Shared = ns.RaidMarkerPanel
 
-local Preview = { columnMin = 476 }
+local Preview = { columnMin = 478 }
 ns.RaidMarkerPreview = Preview
 
-local CAPTION = "Preview: the panel in a party, a skull on your target, two world markers down"
+local CAPTION = "Preview: in a party, with markers placed"
 local OFF = "The raid marker panel is off. Turn it on above to use it in game."
 local MANA, MANA_MAX, PERCENT, DOWN = 180000, 250000, 72, 1
 local TARGET, PLACED = 8, { 1, 2 }

@@ -22,10 +22,7 @@ local T = Widgets.THEME
 local PAD, GAP, TITLE_H = UI.PAD, UI.GAP, 32
 local LABEL_W, CONTROL_W, NOTE_W = 170, 220, 540
 local VALUE_GAP, VALUE_W = 8, 44
-
-local function Locked(spec)
-    return spec.combatLocked and InCombatLockdown()
-end
+local OFF_ALPHA = 0.5
 
 local function ShowTooltip(owner, spec)
     local text = type(spec.tooltip) == "function" and spec.tooltip() or spec.tooltip
@@ -48,36 +45,31 @@ local function HookHover(region, spec)
     region:HookScript("OnLeave", GameTooltip_Hide)
 end
 
-local function AddHint(group, spec, owner, controlEnd, height, indent)
+-- The host carries a width of its own. The boxes only have anchors, and while the window is being resized they answer 0.
+local function Room(group)
+    return (group.page.frame:GetParent():GetWidth() or 0) - 3 * PAD
+end
+
+local function Wrap(group, text, indent)
+    local room = Room(group) - indent
+    text:SetWidth(room > 100 and room or NOTE_W)
+    text:SetSpacing(2)
+    return text:GetStringHeight()
+end
+
+local function AddHint(group, spec, owner, height, indent, gap)
     if not spec.hint then return height, function() end end
-    group.hintEnd = math.max(group.hintEnd or 0, controlEnd)
+    gap = gap or 2
     local text = owner:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    text:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", indent, -gap)
     text:SetJustifyH("LEFT")
     text:SetTextColor(unpack(T.muted))
     text:SetText(spec.hint)
-    local wide, below = text:GetStringWidth(), false
-    local function Place()
-        local room = (group.frame:GetWidth() or 0) - 2 * PAD
-        local x = Rules.HintX(room, group.hintEnd, wide, group.page.hintsBelow)
-        below = x == nil
-        text:ClearAllPoints()
-        text:SetWordWrap(below)
-        if below then
-            text:SetWidth(math.max(room - indent, 100))
-            text:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", indent, -2)
-        else
-            text:SetWidth(wide + 2)
-            text:SetPoint("LEFT", owner, "LEFT", x, 0)
-        end
-    end
     local function Height()
-        Place()
-        return below and height + 2 + text:GetStringHeight() or height
+        return height + gap + Wrap(group, text, indent)
     end
-    return Height, function(enabled) text:SetAlpha(enabled and 1 or 0.5) end
+    return Height, function(enabled) text:SetAlpha(enabled and 1 or OFF_ALPHA) end
 end
-
-Widgets.AddHint = AddHint
 
 local function AskReload(spec, valueText)
     if spec.reload then
@@ -96,6 +88,14 @@ function Group:Add(frame, height, refresh, visible)
     self.items[#self.items + 1] = { frame = frame, height = height, refresh = refresh, visible = visible }
 end
 
+-- The one test in front of every write, action and reload prompt
+function Group:Locked(spec)
+    return spec.combatLocked and InCombatLockdown()
+        or self.enabled and not self.enabled()
+        or spec.enabled and not spec.enabled()
+        or false
+end
+
 function Group:Check(spec)
     local group = self
     local check = UI.Checkbox(self.frame, 22)
@@ -103,16 +103,16 @@ function Group:Check(spec)
     check.text:SetPoint("LEFT", check, "RIGHT", 4, 0)
     check.text:SetText(spec.label)
     check:SetHitRectInsets(0, -(check.text:GetStringWidth() + 6), 0, 0)
-    local height, paintHint = AddHint(group, spec, check, 26 + check.text:GetStringWidth(), 24, 26)
+    local height, paintHint = AddHint(group, spec, check, 24, 26)
     local function Refresh()
         check:SetChecked(spec.get() and true or false)
-        local enabled = not Locked(spec) and (not spec.enabled or spec.enabled())
+        local enabled = not group:Locked(spec)
         check:SetEnabled(enabled)
         check.text:SetTextColor(unpack(enabled and T.text or T.muted))
         paintHint(enabled)
     end
     check:SetScript("OnClick", function(self)
-        if Locked(spec) then
+        if group:Locked(spec) then
             Refresh()
             return
         end
@@ -128,11 +128,10 @@ end
 function Group:CheckGrid(specs, columns, cellWidth)
     local group = self
     local ROW_H = 18
-    local box = self.frame
-    local holder = CreateFrame("Frame", nil, box)
+    local holder = CreateFrame("Frame", nil, self.frame)
     local checks, refreshers = {}, {}
     local function Place()
-        local fit = Rules.Columns(columns, cellWidth, (box:GetWidth() or 0) - 2 * PAD)
+        local fit = Rules.Columns(columns, cellWidth, Room(group))
         local cells, height = Rules.Grid(#specs, fit, cellWidth, ROW_H)
         for i, check in ipairs(checks) do
             check:ClearAllPoints()
@@ -153,12 +152,12 @@ function Group:CheckGrid(specs, columns, cellWidth)
         check:SetHitRectInsets(0, -(cellWidth - 20), 0, 0)
         refreshers[i] = function()
             check:SetChecked(spec.get() and true or false)
-            local enabled = not Locked(spec)
+            local enabled = not group:Locked(spec)
             check:SetEnabled(enabled)
             check.text:SetTextColor(unpack(enabled and T.text or T.muted))
         end
         check:SetScript("OnClick", function(self)
-            if Locked(spec) then
+            if group:Locked(spec) then
                 refreshers[i]()
                 return
             end
@@ -176,6 +175,7 @@ function Group:CheckGrid(specs, columns, cellWidth)
 end
 
 function Group:Slider(spec)
+    local group = self
     local holder = CreateFrame("Frame", nil, self.frame)
     local controlEnd = LABEL_W + CONTROL_W + VALUE_GAP + VALUE_W
     holder:SetSize(controlEnd, 22)
@@ -205,17 +205,17 @@ function Group:Slider(spec)
         Caption(slider:GetValue())
     end
     slider.onChange = function(value)
-        if Locked(spec) then
+        if group:Locked(spec) then
             SetShown(spec.get())
             return
         end
         spec.set(value)
         Caption(value)
     end
-    local height, paintHint = AddHint(self, spec, holder, controlEnd, 24, 0)
+    local height, paintHint = AddHint(self, spec, holder, 24, 0)
     self:Add(holder, height, function()
         SetShown(spec.get())
-        local locked = Locked(spec) or (spec.enabled and not spec.enabled())
+        local locked = group:Locked(spec)
         slider:SetEnabled(not locked)
         label:SetTextColor(unpack(locked and T.muted or T.text))
         readout:SetTextColor(unpack(locked and T.muted or T.text))
@@ -225,7 +225,7 @@ end
 
 local function BindInput(group, box, spec)
     local function Commit(self)
-        if Locked(spec) then
+        if group:Locked(spec) then
             self:SetText(spec.get() or "")
             return
         end
@@ -248,6 +248,16 @@ local function BindInput(group, box, spec)
 end
 
 Widgets.BindInput = BindInput
+
+-- Losing the focus while locked drops what was being typed
+local function PaintInput(group, box, spec)
+    local locked = group:Locked(spec)
+    if locked and box:HasFocus() then box:ClearFocus() end
+    box:SetEnabled(not locked)
+    return not locked
+end
+
+Widgets.PaintInput = PaintInput
 
 -- One set of controls below for several owners, such as one per specialization. A field still being typed in is saved to the old owner.
 function Group:Tabs(spec)
@@ -277,35 +287,22 @@ function Group:Dropdown(spec)
     label:SetWidth(LABEL_W - 8)
     label:SetJustifyH("LEFT")
     label:SetText(spec.label)
-    local dropdown = CreateFrame("DropdownButton", nil, holder, "WowStyle1DropdownTemplate")
-    dropdown:SetPoint("LEFT", holder, "LEFT", LABEL_W, 0)
-    dropdown:SetWidth(CONTROL_W)
-    local function Options()
-        return type(spec.options) == "function" and spec.options() or spec.options
-    end
-    dropdown:SetupMenu(function(_, root)
-        for _, option in ipairs(Options()) do
-            root:CreateRadio(option.text,
-                function(value) return spec.get() == value end,
-                function(value)
-                    if Locked(spec) then return end
-                    spec.set(value)
-                    AskReload(spec, "to " .. option.text)
-                    group.page:Refresh()
-                end,
-                option.value)
-        end
+    local dropdown
+    dropdown = UI.Dropdown(holder, spec.options, CONTROL_W, 22, function(value)
+        if group:Locked(spec) then return false end
+        spec.set(value)
+        AskReload(spec, "to " .. dropdown.label:GetText())
+        group.page:Refresh()
     end)
+    dropdown:SetPoint("LEFT", holder, "LEFT", LABEL_W, 0)
+    dropdown:SetPlaceholder(spec.unknown)
+    dropdown:SetMotionScriptsWhileDisabled(true)
     HookHover(dropdown, spec)
-    local height, paintHint = AddHint(self, spec, holder, LABEL_W + CONTROL_W, 26, 0)
+    local height, paintHint = AddHint(self, spec, holder, 26, 0)
     self:Add(holder, height, function()
-        local current = spec.get()
-        local options = Options()
-        if spec.default ~= nil and #options > 0 and Rules.Known(options, current, spec.default) ~= current then
-            spec.set(spec.default)
-        end
-        dropdown:GenerateMenu()
-        local enabled = not Locked(spec) and (not spec.enabled or spec.enabled())
+        local options = type(spec.options) == "function" and spec.options() or spec.options
+        dropdown:Select(Rules.Known(options, spec.get(), not spec.unknown and spec.default or nil))
+        local enabled = not group:Locked(spec)
         dropdown:SetEnabled(enabled)
         label:SetTextColor(unpack(enabled and T.text or T.muted))
         paintHint(enabled)
@@ -316,7 +313,7 @@ function Group:Input(spec)
     local group = self
     local holder = CreateFrame("Frame", nil, self.frame)
     local width = spec.width or CONTROL_W
-    holder:SetSize(LABEL_W + width + 28, 26)
+    holder:SetSize(LABEL_W + width + (spec.icon and 28 or 0), 26)
     holder:EnableMouse(true)
     Hover(holder, spec)
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -336,15 +333,14 @@ function Group:Input(spec)
         icon:SetPoint("LEFT", box, "RIGHT", 6, 0)
     end
     BindInput(group, box, spec)
-    local height, paintHint = AddHint(self, spec, holder, LABEL_W + width + 28, 26, 0)
+    local height, paintHint = AddHint(self, spec, holder, 26, 0)
     self:Add(holder, height, function()
+        local enabled = PaintInput(group, box, spec)
         if not box:HasFocus() then
             box:SetText(tostring(spec.get() or ""))
             if spec.selectAll then box:SetCursorPosition(0) end
         end
         if icon then icon:SetTexture(spec.icon()) end
-        local enabled = not Locked(spec) and (not spec.enabled or spec.enabled())
-        box:SetEnabled(enabled)
         label:SetTextColor(unpack(enabled and T.text or T.muted))
         paintHint(enabled)
     end, spec.visible)
@@ -361,6 +357,13 @@ local function ArrowButton(parent, texture, onClick)
     button:SetScript("OnClick", onClick)
     return button
 end
+
+local function PaintArrow(button, enabled)
+    button:SetEnabled(enabled)
+    button:SetAlpha(enabled and 1 or OFF_ALPHA)
+end
+
+Widgets.PaintArrow = PaintArrow
 
 function Group:List(spec)
     local group = self
@@ -392,15 +395,16 @@ function Group:List(spec)
             group.page:Refresh()
         end)
         if spec.move then
-            row.up = ArrowButton(row, "Interface\\ChatFrame\\UI-ChatIcon-ScrollUp", function()
-                spec.move(row.id, -1)
-                group.page:Refresh()
-            end)
+            local function Move(delta)
+                return function()
+                    if group:Locked(spec) then return end
+                    spec.move(row.id, delta)
+                    group.page:Refresh()
+                end
+            end
+            row.up = ArrowButton(row, "Interface\\ChatFrame\\UI-ChatIcon-ScrollUp", Move(-1))
             row.up:SetPoint("RIGHT", row, "RIGHT", -24, 0)
-            row.down = ArrowButton(row, "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown", function()
-                spec.move(row.id, 1)
-                group.page:Refresh()
-            end)
+            row.down = ArrowButton(row, "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown", Move(1))
             row.down:SetPoint("RIGHT", row, "RIGHT", -2, 0)
         end
         rows[index] = row
@@ -414,7 +418,7 @@ function Group:List(spec)
         local items = spec.items()
         count = #items
         holder:SetSize(width, Height())
-        local selected = spec.selected()
+        local selected, locked = spec.selected(), group:Locked(spec)
         for index, item in ipairs(items) do
             local row = Row(index)
             row.id = item.id
@@ -426,6 +430,8 @@ function Group:List(spec)
             if row.up then
                 row.up:SetShown(item.id == selected)
                 row.down:SetShown(item.id == selected)
+                PaintArrow(row.up, not locked)
+                PaintArrow(row.down, not locked)
             end
             row:Show()
         end
@@ -439,14 +445,14 @@ function Group:Button(spec)
     local group = self
     local button = Widgets.Button(self.frame, spec.text or spec.label, spec.width or 180)
     button:SetScript("OnClick", function()
-        if Locked(spec) then return end
+        if group:Locked(spec) then return end
         spec.onClick()
         group.page:Refresh()
     end)
     Hover(button, spec)
-    local height, paintHint = AddHint(self, spec, button, spec.width or 180, 22, 0)
+    local height, paintHint = AddHint(self, spec, button, 22, 0, 4)
     self:Add(button, height, function()
-        local enabled = not Locked(spec)
+        local enabled = not group:Locked(spec)
         button:SetEnabled(enabled)
         button.label:SetTextColor(unpack(enabled and T.text or T.muted))
         paintHint(enabled)
@@ -455,19 +461,15 @@ end
 
 function Group:Note(spec)
     if type(spec) == "string" then spec = { text = spec } end
-    local box = self.frame
-    local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    text:SetWidth(NOTE_W)
+    local text = self.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     text:SetJustifyH("LEFT")
     text:SetTextColor(unpack(spec.color or T.muted))
-    local live = type(spec.text) == "function" and function() text:SetText(spec.text()) end or nil
+    local live = type(spec.text) == "function"
     if not live then text:SetText(spec.text) end
-    -- Wraps to the box on a narrow window, never wider than a comfortable line
-    self:Add(text, function()
-        local room = (box:GetWidth() or 0) - 2 * PAD
-        text:SetWidth(room > 100 and math.min(NOTE_W, room) or NOTE_W)
-        return text:GetStringHeight()
-    end, live, spec.visible)
+    self:Add(text, function() return Wrap(self, text, 0) end, function()
+        if live then text:SetText(spec.text()) end
+        text:SetAlpha(self:Locked(spec) and OFF_ALPHA or 1)
+    end, spec.visible)
 end
 
 function Group:Scoped(predicate)
@@ -475,8 +477,8 @@ function Group:Scoped(predicate)
     for _, name in ipairs({ "Check", "Slider", "Dropdown", "Input", "Button", "Note" }) do
         proxy[name] = function(_, spec)
             if type(spec) == "string" then spec = { text = spec } end
-            local own = spec.visible
-            spec.visible = own and function() return predicate() and own() end or predicate
+            local own = spec.enabled
+            spec.enabled = own and function() return predicate() and own() end or predicate
             return group[name](group, spec)
         end
     end
@@ -488,8 +490,6 @@ Page.__index = Page
 
 function Widgets.NewPage(host)
     local frame = CreateFrame("Frame", nil, host)
-    frame:SetPoint("TOPLEFT")
-    frame:SetPoint("TOPRIGHT")
     frame:SetHeight(1)
     frame:Hide()
     return setmetatable({ frame = frame, groups = {} }, Page)
@@ -497,14 +497,11 @@ end
 
 function Page:Group(title)
     local box = CreateFrame("Frame", nil, self.frame, "BackdropTemplate")
-    -- Anchored from the start so notes measure the box's width on the page's first layout
-    box:SetPoint("TOPLEFT")
-    box:SetPoint("RIGHT", self.frame, "RIGHT", -PAD, 0)
     box.title = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     box.title:SetPoint("TOPLEFT", PAD, -8)
     box.title:SetText(title or "")
     UI.PaintGroup(box, title and title ~= "" and box.title or nil)
-    local group = setmetatable({ page = self, frame = box, items = {}, visible = self.visible }, Group)
+    local group = setmetatable({ page = self, frame = box, items = {}, enabled = self.enabled }, Group)
     self.groups[#self.groups + 1] = group
     return group
 end
@@ -532,24 +529,25 @@ local function LayoutGroup(group)
 end
 
 function Page:Refresh()
+    local host = self.frame:GetParent()
+    -- Set again on every pass: a point set once on a scroll child can stay without a place after a reload
+    self.frame:ClearAllPoints()
+    self.frame:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+    self.frame:SetPoint("TOPRIGHT", host, "TOPRIGHT", 0, 0)
     local blocks = {}
     for index, group in ipairs(self.groups) do
-        local shown = not group.visible or group.visible()
-        group.frame:SetShown(shown)
-        local height = shown and LayoutGroup(group) or nil
-        group.frame:SetHeight(height or 1)
-        blocks[index] = { height = height or 0, shown = shown }
+        local height = LayoutGroup(group)
+        group.frame:SetHeight(height)
+        blocks[index] = { height = height }
     end
     local offsets, total = Rules.Stack(blocks, PAD)
     for index, group in ipairs(self.groups) do
-        if offsets[index] then
-            group.frame:ClearAllPoints()
-            group.frame:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, -offsets[index])
-            group.frame:SetPoint("RIGHT", self.frame, "RIGHT", -PAD, 0)
-        end
+        group.frame:ClearAllPoints()
+        group.frame:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, -offsets[index])
+        group.frame:SetPoint("RIGHT", self.frame, "RIGHT", -PAD, 0)
     end
     self.frame:SetHeight(math.max(total, 1))
-    self.frame:GetParent():SetHeight(math.max(total, 1))
+    host:SetHeight(math.max(total, 1))
 end
 
 -- Saves the field that is still being typed in
@@ -562,7 +560,7 @@ function Page:Fail()
         group.frame:Hide()
     end
     self.groups = {}
-    self.visible = nil
+    self.enabled = nil
     self:Group("This page failed to build"):Note("The error is in the error log (BugSack). Every other page still works.")
 end
 

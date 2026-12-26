@@ -58,9 +58,9 @@ describe("RemindersRules", function()
 
   it("words each line", function()
     assert.same({ "Great Vault: a reward is waiting" }, texts({ vault = true }))
-    assert.same({ "2 pieces to upgrade, 266 Hero Mistcrest held" }, texts({ crests = { { currency = 3445, pieces = 2, crests = 266 } } }))
-    assert.same({ "1 piece to upgrade, 5 Hero Mistcrest held" }, texts({ crests = { { currency = 3445, pieces = 1, crests = 5 } } }))
-    assert.same({ "3 Nebulous Voidcore held" }, texts({ rolls = 3 }))
+    assert.same({ "2 pieces to upgrade, you have 266 Hero Mistcrest" }, texts({ crests = { { currency = 3445, pieces = 2, crests = 266 } } }))
+    assert.same({ "1 piece to upgrade, you have 5 Hero Mistcrest" }, texts({ crests = { { currency = 3445, pieces = 1, crests = 5 } } }))
+    assert.same({ "You have 3 Nebulous Voidcore" }, texts({ rolls = 3 }))
     assert.same({ "Aque: vault waiting, seen 3 Dec", "Aque: vault probably waiting, seen 3 Dec" },
       texts({ others = { { name = "Aque", state = "waiting" }, { name = "Aque", state = "probably" } } }))
   end)

@@ -112,6 +112,21 @@ describe("character panel preview", function()
         assert.equals(424, pane.fit[3])
     end)
 
+    it("shows only the edge the bars hang from in the low band on top", function()
+        local specs = options()
+        pane.band = true
+        module.Preview.Refresh()
+        assert.is_true(pane.fit[3] < 150)
+        for _, spec in ipairs(specs) do
+            if spec.label == "Attach to corner" then spec.set("topright") end
+            if spec.label == "Vertical offset" then spec.set(10) end
+        end
+        assert.is_true(pane.fit[3] < 150)
+        pane.band = false
+        module.Preview.Refresh()
+        assert.is_true(pane.fit[3] > 424)
+    end)
+
     it("greys out with a visible line while the module is off", function()
         options()
         on = false

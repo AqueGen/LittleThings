@@ -282,6 +282,51 @@ describe("GearCompare", function()
       assert.equals(before, controls["Import or share"].get())
     end)
 
+    local function editFirst()
+      local row = controls.rows
+      row.steps()[1].goal = 30
+      row.changed()
+    end
+
+    it("only shows the start order of an unsaved specialization until something is edited", function()
+      controls.Tabs.set(265)
+      assert.equals(4, #controls.rows.steps())
+      assert.is_true(controls.rows.steps().guess)
+      controls.Tabs.set(267)
+      assert.is_nil(ns.db.gearCompareSteps[265])
+      assert.is_nil(ns.db.gearCompareSteps[267])
+    end)
+
+    it("saves the first row edit under the specialization on the page", function()
+      controls.Tabs.set(265)
+      editFirst()
+      controls.Tabs.set(267)
+      page.OnOpen()
+      assert.equals(30, ns.db.gearCompareSteps[265][1].goal)
+      assert.is_nil(ns.db.gearCompareSteps[265].guess)
+      assert.is_nil(ns.db.gearCompareSteps[267])
+      assert.equals(22, ns.db.gearCompareSteps[266][1].goal)
+      controls.Tabs.set(265)
+      assert.equals(30, controls.rows.steps()[1].goal)
+    end)
+
+    it("saves a Class Codex start order on the first edit, and when it is picked or pasted as it is", function()
+      ns.GearCompareImport.Guides = function()
+        return { { name = "Icy Veins: general", steps = { { stat = "haste", goal = 22 }, { stat = "crit" } } } }
+      end
+      controls.Tabs.set(265)
+      assert.equals("Icy Veins: general", controls["Ready order"].get())
+      editFirst()
+      assert.same({ { stat = "haste", goal = 30 }, { stat = "crit" } }, ns.db.gearCompareSteps[265])
+      controls.Tabs.set(267)
+      controls["Ready order"].set("Icy Veins: general")
+      assert.equals(22, ns.db.gearCompareSteps[267][1].goal)
+      ns.db.gearCompareSteps[267] = nil
+      controls["Import or share"].set("Haste until 22% > Crit")
+      assert.equals(22, ns.db.gearCompareSteps[267][1].goal)
+      assert.is_false(controls.Undo.visible())
+    end)
+
     it("follows a change of specialization while it is open", function()
       controls.Tabs.set(267)
       commits, active = 0, 1

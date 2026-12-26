@@ -19,20 +19,24 @@ describe("settings window preview zone", function()
             return function(_, ...) tip[#tip + 1] = { method, ... } end
         end })
         _G.geterrorhandler = function() return error end
-        _G.CreateFrame = function(_, name, parent, template)
+        _G.tContains = function(list, value)
+            for _, item in ipairs(list) do if item == value then return true end end
+            return false
+        end
+        _G.CreateFrame = function(kind, name, parent)
             local f = newFrame(parent)
             created[#created + 1] = f
             if name == "LittleThingsSettings" then
                 settings = f
                 f.scripts.OnSizeChanged = function() f.backdropResized = true end
             end
-            if template == "UIPanelScrollFrameTemplate" then scroll = f end
+            if kind == "ScrollFrame" then scroll = f end
             return f
         end
         Frames.loadVelvet()
 
         local preview = {
-            columnMin = 476,
+            columnMin = 478,
             Attach = function(p)
                 pane = p
                 attached = attached + 1
@@ -138,7 +142,7 @@ describe("settings window preview zone", function()
         ns.Window.Show("raidMarkers")
         ns.Window.Show("groupChat")
         assert.is_false(pane.shown)
-        assert.same({ "BOTTOMRIGHT", settings, "BOTTOMRIGHT", -30, 20 }, point(scroll, "BOTTOMRIGHT"))
+        assert.same({ "BOTTOMRIGHT", settings, "BOTTOMRIGHT", -22, 20 }, point(scroll, "BOTTOMRIGHT"))
     end)
 
     it("moves the pane to a band above the column in a narrow window", function()
@@ -148,7 +152,8 @@ describe("settings window preview zone", function()
         assert.is_true(pane.shown)
         assert.is_not_nil(point(pane, "TOPLEFT"))
         assert.is_nil(point(pane, "BOTTOMRIGHT"))
-        assert.equals(150, pane.height)
+        assert.equals(170, pane.height)
+        assert.equals(-34, point(pane, "TOPRIGHT")[4])
         assert.is_true(settings.backdropResized)
     end)
 
@@ -164,6 +169,7 @@ describe("settings window preview zone", function()
 
     it("reflows a check grid to the group width instead of overflowing it", function()
         local page = ns.Widgets.NewPage(newFrame())
+        local host = page.frame:GetParent()
         local group = page:Group("Tracked saves")
         local specs = {}
         for i = 1, 6 do
@@ -171,27 +177,38 @@ describe("settings window preview zone", function()
         end
         group:CheckGrid(specs, 3, 220)
         local holder = group.items[1].frame
-        group.frame.width = 464
+        host.width = 476
         page:Refresh()
         assert.equals(440, holder.width)
         assert.equals(54, holder.height)
-        group.frame.width = 684
+        host.width = 696
         page:Refresh()
         assert.equals(660, holder.width)
         assert.equals(36, holder.height)
     end)
 
-    it("opens a switch-only module on its group page, which lists the switch with its hint", function()
+    local function label(text)
+        for _, f in ipairs(created) do
+            if f.text and type(f.text) == "table" and f.text.text == text then return f end
+        end
+    end
+
+    it("opens a switch-only module on the shared entry, which lists the switch by its own name", function()
         ns.Window.Show("groupLeader")
-        local header = button("Party and raid")
-        assert.is_not_nil(header)
+        local entry = button("Frames and chat")
+        assert.is_not_nil(entry)
         assert.is_nil(button("Group leader icons"))
-        local selected = header.label.color
+        assert.is_true(label("Group leader icons"):IsVisible())
+        local selected = entry.label.color
         ns.Window.Show("raidMarkers")
-        assert.same(LibStub("LibVelvet-1.0").HEADER, header.label.color)
-        header.scripts.OnClick(header)
-        assert.same(selected, header.label.color)
-        assert.not_same(LibStub("LibVelvet-1.0").HEADER, selected)
+        assert.not_same(selected, entry.label.color)
+        entry.scripts.OnClick(entry)
+        assert.same(selected, entry.label.color)
+    end)
+
+    it("draws a heading as plain text", function()
+        ns.Window.Show("raidMarkers")
+        assert.is_nil(button("Party and raid"))
     end)
 
     it("does not refresh a preview while its page is not open", function()

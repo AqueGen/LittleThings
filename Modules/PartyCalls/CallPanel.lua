@@ -16,14 +16,13 @@ local MAX_LABEL_LINES = 2
 local DOCK_ID = "partyCalls"
 
 Panel.buttons = {}
-Panel.labelLines = 1
 
 local function Db()
     return ns.db.partyCallOptions
 end
 
-local function Font()
-    return FONTS[Db().labelSize] or FONTS.small
+local function Font(db)
+    return FONTS[db.labelSize] or FONTS.small
 end
 
 local function Lib()
@@ -74,20 +73,19 @@ local function ShowLabels()
     return Db().labels and not Folded()
 end
 
-local function CellSize()
-    local db = Db()
-    if not ShowLabels() then
+function Panel.CellSize(db, labels, lines)
+    if not labels then
         return db.iconSize, db.iconSize
     end
-    return db.iconSize, db.iconSize + LABEL_GAP + Panel.labelLines * Font().height
+    return db.iconSize, db.iconSize + LABEL_GAP + lines * Font(db).height
 end
 
-local function LabelLines(ids)
-    if not ShowLabels() then
+function Panel.LabelLines(cells, count, labels)
+    if not labels then
         return 1
     end
-    for _, id in ipairs(ids) do
-        local label = Panel.buttons[id].label
+    for i = 1, count do
+        local label = cells[i].label
         if label:GetUnboundedStringWidth() > label:GetWidth() then
             return MAX_LABEL_LINES
         end
@@ -215,21 +213,36 @@ local function ShowTip(button)
     GameTooltip:Show()
 end
 
+function Panel.NewCell(parent, kind)
+    local cell = CreateFrame(kind, nil, parent)
+    cell.icon = cell:CreateTexture(nil, "ARTWORK")
+    cell.icon:SetPoint("TOP")
+    cell.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    cell.label = cell:CreateFontString(nil, "OVERLAY")
+    cell.label:SetPoint("TOP", cell.icon, "BOTTOM", 0, -LABEL_GAP)
+    cell.label:SetWordWrap(true)
+    cell.label:SetMaxLines(MAX_LABEL_LINES)
+    cell.label:SetJustifyV("TOP")
+    return cell
+end
+
+function Panel.DressCell(cell, db, call, labels)
+    cell.icon:SetSize(db.iconSize, db.iconSize)
+    cell.icon:SetTexture(Rules.Texture(call.icon, C_Spell.GetSpellTexture, GetFileIDFromPath))
+    cell.icon:SetDesaturated(call.desaturate and true or false)
+    cell.label:SetFontObject(Font(db).font)
+    cell.label:SetWidth(db.iconSize)
+    cell.label:SetText(call.label)
+    cell.label:SetShown(labels)
+end
+
 local function Ensure(id)
     local button = Panel.buttons[id]
     if button then
         return button
     end
-    button = CreateFrame("Button", nil, Panel.panel)
+    button = Panel.NewCell(Panel.panel, "Button")
     button.id = id
-    button.icon = button:CreateTexture(nil, "ARTWORK")
-    button.icon:SetPoint("TOP")
-    button.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    button.label = button:CreateFontString(nil, "OVERLAY")
-    button.label:SetPoint("TOP", button.icon, "BOTTOM", 0, -LABEL_GAP)
-    button.label:SetWordWrap(true)
-    button.label:SetMaxLines(MAX_LABEL_LINES)
-    button.label:SetJustifyV("TOP")
     local highlight = button:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetAllPoints(button.icon)
     highlight:SetColorTexture(1, 1, 1, 0.15)
@@ -281,40 +294,33 @@ function Panel.Build(onClick, onChange)
     Panel.Place()
 end
 
-local function PaintBackground()
-    local db, panel = Db(), Panel.panel
-    if Lib().Dock.MergeFrame(DOCK_ID) then
-        panel:SetBackdrop(nil)
-        return
-    end
+function Panel.PaintBackground(panel, db, border)
     panel:SetBackdrop(ns.Widgets.FLAT)
     panel:SetBackdropColor(0, 0, 0, db.bgAlpha)
-    panel:SetBackdropBorderColor(0.3, 0.3, 0.3, db.border and not ns.PanelMove.Moving() and 1 or 0)
+    panel:SetBackdropBorderColor(0.3, 0.3, 0.3, border and 1 or 0)
 end
 
 function Panel.Update()
     local db = Db()
-    local width = CellSize()
-    local font = Font()
-    PaintBackground()
+    if Lib().Dock.MergeFrame(DOCK_ID) then
+        Panel.panel:SetBackdrop(nil)
+    else
+        Panel.PaintBackground(Panel.panel, db, db.border and not ns.PanelMove.Moving())
+    end
     Panel.handle:SetShown(HandleShown())
     Panel.glyph:SetText(db.collapsed and "+" or "-")
     for id, call in pairs(db.calls) do
-        local button = Ensure(id)
-        button.icon:SetSize(db.iconSize, db.iconSize)
-        button.icon:SetTexture(Rules.Texture(call.icon, C_Spell.GetSpellTexture, GetFileIDFromPath))
-        button.icon:SetDesaturated(call.desaturate and true or false)
-        button.label:SetFontObject(font.font)
-        button.label:SetWidth(width)
-        button.label:SetText(call.label)
-        button.label:SetShown(ShowLabels())
+        Panel.DressCell(Ensure(id), db, call, ShowLabels())
     end
 end
 
 function Panel.Layout(ids)
     local db = Db()
-    Panel.labelLines = LabelLines(ids)
-    local width, height = CellSize()
+    local shown = {}
+    for i, id in ipairs(ids) do
+        shown[i] = Panel.buttons[id]
+    end
+    local width, height = Panel.CellSize(db, ShowLabels(), Panel.LabelLines(shown, #shown, ShowLabels()))
     local cells, panelW, panelH, anchor = Rules.Grid(#ids, { grow = db.grow, wrap = db.wrap, perRow = db.perRow,
         cellW = width, cellH = height, gap = db.gap, pad = db.pad, strip = HandleShown() and ns.PanelDock.STRIP or 0 })
     if anchor ~= Panel.anchor then
@@ -326,8 +332,7 @@ function Panel.Layout(ids)
     for _, button in pairs(Panel.buttons) do
         button:Hide()
     end
-    for i, id in ipairs(ids) do
-        local button = Panel.buttons[id]
+    for i, button in ipairs(shown) do
         button:SetSize(width, height)
         button:ClearAllPoints()
         button:SetPoint(anchor, Panel.panel, anchor, cells[i].x, cells[i].y)

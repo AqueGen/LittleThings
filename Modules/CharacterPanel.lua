@@ -156,7 +156,7 @@ local function InitializeDb()
     if ns.db.specRowLayout and not ns.db.specBar then
         ns.db.specBar = ns.db.specRowLayout
     end
-    ns.db.specRowLayout = nil
+    if ns.IsOn("characterPanel") then ns.db.specRowLayout = nil end
 
     for _, bar in ipairs(BARS) do
         ns.db[bar.key] = ns.db[bar.key] or {}
@@ -180,21 +180,23 @@ function CharacterPanel.Pages(page)
             hint = "Corner of the character panel the bar hangs from", tooltip = "Which corner of the character panel the bar hangs from." }, Anchor))
         for _, key in ipairs({ "x", "y" }) do
             group:Slider(Bar(bar, key, { label = key == "x" and "Horizontal offset" or "Vertical offset", min = -400, max = 400,
-                hint = "Pixels from the chosen corner", tooltip = "Pixels from the chosen corner." }, Anchor))
+                hint = key == "x" and "Pixels right of the corner, minus is left" or "Pixels above the corner, minus is below",
+                tooltip = "Pixels from the chosen corner." }, Anchor))
         end
         group:Slider(Bar(bar, "size", { label = "Icon size", min = 16, max = 48,
             hint = "Icon size in pixels", tooltip = "Icon size in pixels." }, RefreshIfShown))
     end
 end
 
-local Preview = { columnMin = 476 }
+local Preview = { columnMin = 478 }
 CharacterPanel.Preview = Preview
 
-local CAPTION = "Preview: your specializations and loot specialization around the character panel"
+local CAPTION = "Preview: the bars on the character panel"
 local OFF = "The character panel bars are off. Turn them on above to use them in game."
 local SHEET_W, SHEET_H = 338, 424
+local SLICE = 36
 
-local pane, host, sheet
+local pane, host, body, sheet
 local previewBars = {}
 
 local function Box(bar, w, h)
@@ -208,14 +210,15 @@ local function Box(bar, w, h)
 end
 
 local function BuildPreview()
-    sheet = CreateFrame("Frame", nil, host, "BackdropTemplate")
-    sheet:SetBackdrop(ns.Widgets.FLAT)
-    sheet:SetBackdropColor(0.05, 0.05, 0.06, 0.9)
-    sheet:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
-    local name = sheet:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    body = CreateFrame("Frame", nil, host, "BackdropTemplate")
+    body:SetBackdrop(ns.Widgets.FLAT)
+    body:SetBackdropColor(0.05, 0.05, 0.06, 0.9)
+    body:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
+    local name = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     name:SetPoint("CENTER")
     name:SetTextColor(unpack(ns.Widgets.THEME.muted))
     name:SetText("Character panel")
+    sheet = CreateFrame("Frame", nil, body)
     for _, spec in ipairs(BARS) do
         local bar = CreateFrame("Frame", nil, sheet)
         bar.key, bar.buttons = spec.key, {}
@@ -223,6 +226,17 @@ local function BuildPreview()
         bar.label:SetText(spec.label)
         previewBars[spec.key] = bar
     end
+end
+
+-- The low band on top has no room for the whole character panel: it shows the edge the bars hang from
+local function Slice(minY, maxY, h, band)
+    local bottom, top = 0, h
+    if band and maxY <= h / 2 then
+        top = math.max(maxY, SLICE)
+    elseif band and minY >= h / 2 then
+        bottom = math.min(minY, h - SLICE)
+    end
+    return math.min(minY, bottom), math.max(maxY, top), bottom, top
 end
 
 function Preview.Attach(target)
@@ -240,7 +254,7 @@ function Preview.Refresh()
     sheet:SetSize(w, h)
     for key, bar in pairs(previewBars) do bar.db = ns.db[key] end
     Fill(previewBars.specBar, previewBars.lootBar)
-    local minX, minY, maxX, maxY = 0, 0, w, h
+    local minX, minY, maxX, maxY = 0, h, w, 0
     for _, bar in pairs(previewBars) do
         for _, button in pairs(bar.buttons) do button:EnableMouse(false) end
         Anchor(bar, sheet)
@@ -248,6 +262,11 @@ function Preview.Refresh()
         minX, minY = math.min(minX, left), math.min(minY, bottom)
         maxX, maxY = math.max(maxX, right), math.max(maxY, top)
     end
+    local bottom, top
+    minY, maxY, bottom, top = Slice(minY, maxY, h, pane.band)
+    body:SetSize(w, top - bottom)
+    body:ClearAllPoints()
+    body:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", -minX, bottom - minY)
     sheet:ClearAllPoints()
     sheet:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", -minX, -minY)
     host:SetSize(maxX - minX, maxY - minY)

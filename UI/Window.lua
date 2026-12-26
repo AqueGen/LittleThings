@@ -10,29 +10,21 @@ local UI = LibStub("LibVelvet-1.0")
 local Window = {}
 
 local DEFAULT_W, DEFAULT_H = 1000, 560
--- MIN_W fits the widest fixed-width row (Meter windows, 520-wide lines); MIN_H keeps the
+-- MIN_W fits the widest fixed-width row (the 552-wide stat rows of Better or worse gear); MIN_H keeps the
 -- whole side menu above the footer
 local MIN_W, MIN_H = 790, 560
 local TITLE_H, MENU_W, ENTRY_H, HEADER_H, GAP, PAD = 28, 150, 20, 18, 4, 8
-local SCROLLBAR, BOTTOM = 30, PAD + 12
-local ZONE_MIN, ZONE_MAX, BAND_H = 260, 380, 150
-local WINDOWS_KEY = "damageMeterWindows"
-local EXTRAS = { { key = WINDOWS_KEY, label = "Meter windows", after = "damageMeter" } }
+local SCROLLBAR, BOTTOM = 14 + PAD, PAD + 12
+local STAGE_PAD = 8
+local ZONE_MIN, ZONE_MAX, BAND_H = 260, 380, 170
 
 local frame, menu, scroll, host, unlock
-local pages, builders, entries, headers, panes, headerPages = {}, {}, {}, {}, {}, {}
+local pages, entries, headers, panes = {}, {}, {}, {}
 local current
 
 local function Saved()
     ns.db.window = ns.db.window or {}
     return ns.db.window
-end
-
-local function IsOn(key)
-    if key == WINDOWS_KEY then
-        return ns.IsOn("damageMeter") and ns.IsAvailable()
-    end
-    return ns.IsOn(key)
 end
 
 local function Row(key)
@@ -49,20 +41,21 @@ local function HasPage(key)
 end
 
 local function Model()
-    return MenuModel.Build(ns.MODULES, EXTRAS, IsOn, HasPage)
+    return MenuModel.Build(ns.MODULES, ns.IsOn, HasPage)
 end
 
-local function GroupPageOf(key)
+local function SharedEntry(key)
     for _, group in ipairs(Model()) do
-        for _, switch in ipairs(group.switches) do
-            if switch == key then return group.page end
+        for _, entry in ipairs(group.entries) do
+            if entry.switches and (entry.key == key or tContains(entry.switches, key)) then return entry end
         end
     end
 end
 
-local function SwitchSpec(row)
+local function SwitchSpec(row, label)
     return {
-        label = row.label,
+        label = label or row.label,
+        name = row.label,
         tooltip = row.tooltip,
         hint = row.hint,
         reload = not row.live,
@@ -91,10 +84,9 @@ end
 
 local function BuildModulePage(page, row)
     local head = page:Group(row.label)
-    head:Check(SwitchSpec(row))
+    head:Check(SwitchSpec(row, "Enable"))
 
-    page.hintsBelow = PreviewFor(row.key) ~= nil
-    page.visible = function() return ns.IsOn(row.key) end
+    page.enabled = function() return ns.IsOn(row.key) end
 
     local section, group
     for _, child in ipairs(ns.MODULES) do
@@ -114,24 +106,19 @@ local function BuildModulePage(page, row)
     end)
 end
 
-local function BuildGroupPage(page, key)
-    for _, group in ipairs(Model()) do
-        if group.page == key then
-            local box = page:Group(group.title)
-            for _, switch in ipairs(group.switches) do
-                box:Check(SwitchSpec(Row(switch)))
-            end
-        end
+local function BuildSharedPage(page, entry)
+    local box = page:Group(entry.label)
+    for _, switch in ipairs(entry.switches) do
+        box:Check(SwitchSpec(Row(switch)))
     end
 end
 
 local function BuildPage(key)
     local page = Widgets.NewPage(host)
+    local shared = SharedEntry(key)
     local ok = xpcall(function()
-        if key:find("^group:") then
-            BuildGroupPage(page, key)
-        elseif builders[key] then
-            builders[key](page)
+        if shared then
+            BuildSharedPage(page, shared)
         else
             BuildModulePage(page, Row(key))
         end
@@ -144,10 +131,6 @@ end
 local function Paint()
     for key, entry in pairs(entries) do
         UI.PaintNav(entry, key == current and "selected" or (entry.enabled and "normal" or "muted"))
-    end
-    for key, header in pairs(headerPages) do
-        UI.PaintNav(header, key == current and "selected" or "normal")
-        if key ~= current then header.label:SetTextColor(unpack(UI.HEADER)) end
     end
 end
 
@@ -162,20 +145,14 @@ local function LayoutMenu()
     local y = -PAD
     for _, group in ipairs(Model()) do
         local header = headers[group.title]
-        if not header and group.page then
-            header = UI.NavEntry(menu, group.title, MENU_W - 2 * PAD + 10, HEADER_H)
-            header.label:SetFontObject("GameFontNormalSmall")
-            header:SetScript("OnClick", function() Window.Show(group.page) end)
-            headerPages[group.page] = header
-            headers[group.title] = header
-        elseif not header then
+        if not header then
             header = menu:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
             header:SetTextColor(unpack(UI.HEADER))
             header:SetText(group.title)
             headers[group.title] = header
         end
         header:ClearAllPoints()
-        header:SetPoint("TOPLEFT", menu, "TOPLEFT", group.page and PAD - 10 or PAD, y)
+        header:SetPoint("TOPLEFT", menu, "TOPLEFT", PAD, y)
         y = y - HEADER_H
         for _, item in ipairs(group.entries) do
             local entry = entries[item.key] or Entry(item)
@@ -189,9 +166,22 @@ local function LayoutMenu()
     Paint()
 end
 
+-- Room around the sample, and no empty line at the bottom while there is nothing to say there
+local function Fitted(pane)
+    local setOff, fit = pane.SetOff, pane.Fit
+    function pane:SetOff(text)
+        setOff(self, text)
+        if not text then self.stage:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -UI.PAD, UI.PAD) end
+    end
+    function pane:Fit(content, w, h)
+        fit(self, content, w + 2 * STAGE_PAD, h + 2 * STAGE_PAD)
+    end
+    return pane
+end
+
 local function PaneFor(preview)
     if not panes[preview] then
-        local pane = UI.PreviewPane(frame)
+        local pane = Fitted(UI.PreviewPane(frame))
         pane:Hide()
         preview.Attach(pane)
         panes[preview] = pane
@@ -199,6 +189,7 @@ local function PaneFor(preview)
     return panes[preview]
 end
 
+-- True when the preview has moved between the side and the band on top
 local function Layout()
     local preview = PreviewFor(current)
     for owner, pane in pairs(panes) do
@@ -223,10 +214,13 @@ local function Layout()
         scroll:SetPoint("TOPLEFT", menu, "TOPRIGHT", PAD, -(PAD + BAND_H + UI.GAP))
         scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -SCROLLBAR, BOTTOM)
         pane:SetPoint("TOPLEFT", menu, "TOPRIGHT", PAD, -PAD)
-        pane:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -(TITLE_H + PAD))
+        pane:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(SCROLLBAR + UI.PAD), -(TITLE_H + PAD))
         pane:SetHeight(BAND_H)
     end
     pane:Show()
+    local was = pane.band
+    pane.band = slots.mode == "band"
+    return was ~= pane.band
 end
 
 local function RefreshPreview()
@@ -273,7 +267,7 @@ local function Build()
     frame:SetResizeBounds(MIN_W, MIN_H)
     frame:EnableMouse(true)
 
-    local saved = Saved()
+    local saved = ns.db.window or {}
     frame:SetSize(Rules.Size(saved.width, saved.height, MIN_W, MIN_H, DEFAULT_W, DEFAULT_H))
     if saved.point then
         frame:SetPoint(saved.point, UIParent, saved.relativePoint, saved.x, saved.y)
@@ -322,7 +316,7 @@ local function Build()
     signature:SetPoint("BOTTOMLEFT", menu, "BOTTOMLEFT", PAD, PAD)
     signature:SetText("|cFF0057B7Made|r |cFFFFD700in Ukraine|r")
 
-    scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    scroll = UI.ScrollFrame(frame)
     host = CreateFrame("Frame", nil, scroll)
     host:SetSize(1, 1)
     scroll:SetScrollChild(host)
@@ -332,7 +326,7 @@ local function Build()
         if current and pages[current] then pages[current]:Refresh() end
     end)
     frame:HookScript("OnSizeChanged", function()
-        if current then Layout() end
+        if current and Layout() then RefreshPreview() end
     end)
 
     local grip = CreateFrame("Button", nil, frame)
@@ -378,10 +372,6 @@ local function Build()
     LayoutMenu()
 end
 
-function Window.Register(key, build)
-    builders[key] = build
-end
-
 function Window.Refresh()
     if not frame or not frame:IsShown() then return end
     PaintUnlock()
@@ -392,7 +382,8 @@ end
 
 function Window.Show(key)
     if not frame then Build() end
-    key = key and GroupPageOf(key) or key or current or Model()[1].entries[1].key
+    local shared = key and SharedEntry(key)
+    key = shared and shared.key or key or current or Model()[1].entries[1].key
     if current and pages[current] and current ~= key then
         pages[current].frame:Hide()
     end
