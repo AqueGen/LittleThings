@@ -10,6 +10,7 @@ Look.COLORS = {
     better = { 0.35, 1, 0.35 },
     caution = { 1, 0.78, 0.2 },
     same = { 0.8, 0.8, 0.8 },
+    unsure = { 0.8, 0.8, 0.8 },
     worse = { 1, 0.4, 0.35 },
 }
 
@@ -43,6 +44,7 @@ local SAMPLES = {
     { verdict = "same", percent = 0, icon = 132492, label = "About the same" },
     { verdict = "worse", percent = -8, icon = 132939, label = "Worse" },
     { verdict = "caution", percent = 5, icon = 133126, label = "Breaks a set" },
+    { verdict = "unsure", percent = 8, icon = 133345, label = "Simulate" },
 }
 
 function Look.Sample(parent, options)
@@ -66,7 +68,7 @@ function Look.Sample(parent, options)
         for i, sample in ipairs(SAMPLES) do
             local cell = host.cells[i]
             Look.Dress(cell.text, cell, Rules.Text(sample.verdict, sample.percent, options.style), Look.COLORS[sample.verdict], options)
-            local quiet = not options.worse and (sample.verdict == "worse" or sample.verdict == "same")
+            local quiet = not options.worse and Rules.IsQuiet(sample.verdict, sample.percent)
             cell.text:SetShown(not quiet)
         end
     end

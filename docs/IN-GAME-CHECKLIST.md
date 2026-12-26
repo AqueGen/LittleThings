@@ -374,7 +374,7 @@ Switch on the Raid marker panel (Show when solo) and Party calls; join a party s
 
 Switch on Better or worse gear (Character and loot). It is off by default. Set the order to Haste until 22, Critical Strike, Mastery, Haste, Versatility.
 
-- [ ] New in LittleThings shows the module with four sample icons and an Enable switch; the menu entry stands between Journal loot and Gear in bags.
+- [ ] New in LittleThings shows the module with five sample icons and an Enable switch; the menu entry stands between Journal loot and Gear in bags.
 - [ ] A gear vendor: every piece for your spec shows a percent on its icon, page 2 too, with 10 and with 20 items per page (EnhanceQoL). Armor of another type and other specs' gear show nothing. The Buyback tab shows no marks, and back on the first tab they return.
 - [ ] The percent on the icon and in the tooltip match; the stats gained and lost match Blizzard's comparison tooltip.
 - [ ] Haste below 22% on the character sheet: a Haste item rates higher than the same item with Mastery. Haste above 22%: lower. The line under the order names the place Haste counts at.
@@ -387,6 +387,8 @@ Switch on Better or worse gear (Character and loot). It is off by default. Set t
 - [ ] Equip a piece: marks update without reopening the bags. Change specialization: the page shows the other order and the marks change.
 - [ ] Two rings: compared with the weaker one. A two-hander while wearing a one-hander and an off-hand: against both. A one-hander while wearing a two-hander: no mark.
 - [ ] A better non-set piece that breaks a 2 or 4 piece bonus: amber with "!", the tooltip says "Takes off a set piece."
+- [ ] Gear of a lower item level with better stats for your order: a grey "?", never green, and the tooltip names the item level difference and says to simulate. With "Worse and equal gear too" off that mark is hidden.
+- [ ] A specialization with no saved order: Class Codex's first order fills the rows when that addon is on; without it the page and the tooltip call the order a guess until you change it.
 - [ ] Trinkets: no mark until Trinkets is on. A piece with an Equip or Use effect: the tooltip says "Special effects are not counted."
 - [ ] Baganator: the mark stands in the bottom right corner; Icon Corners lists "LittleThings: better or worse gear". Disable Baganator, `/reload`: Blizzard's bags show it in the corner set on the page.
 - [ ] Baganator with 100+ items, first opening after `/reload`: every wearable cloth piece, ring, neck and cloak has a mark, not only the first rows. Hover one of them: the tooltip has the "LittleThings:" line.

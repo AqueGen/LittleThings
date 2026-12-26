@@ -82,13 +82,15 @@ The old saved variables are still declared in the TOC and adopted once at login 
 
 ## Better or worse gear (2026-12-26)
 
-**The order comes from the player, no per-spec table ships.** Guide orders change with every tuning pass, so a shipped table would go stale and the percent would be wrong without a sign of it. The first order is the player's own ratings, highest first.
+**The order comes from the player, no per-spec table ships.** Guide orders change with every tuning pass, so a shipped table would go stale and the percent would be wrong without a sign of it. The first order is Class Codex's first guide for the specialization, when that addon is installed. Without it the first order is the player's own ratings, highest first, and the page and the tooltip call it a guess: a player far above a haste goal wears a lot of haste, so that order rates more haste as better (a 318 ring showed +13% on 2026-12-26 and about -9% with "Haste until 22%").
 
 **A stat may stand twice.** "Haste until 22%, later Haste again" is how guides write a goal. Rating below the goal counts at the first place, rating above it at the stat's next place, or at the last place's worth when there is none, so an item that crosses the goal is split.
 
 **Ready orders are read from Class Codex or pasted, never shipped.** Class Codex (MIT) keeps the data in a global table and updates it; this addon only reads it at runtime and shows nothing when it is missing or changed shape. A goal up to 100 is a percent and above 100 a rating, because its orders carry both ("to 22%", "until 1800 rating").
 
 **The page tells the player to simulate first**, in gold above the order. Raidbots calls stat weights outdated and recommends direct simulations (support article "Beware of Stat Weights"), so neither an order nor a Pawn string is presented as the answer.
+
+**Stats alone never overrule item level.** The percent counts stats by the player's order and leaves effects out, so a 321 neck showed +8% against a worn 341 neck with an effect (owner, 2026-12-26). When the stats and the item level point in opposite directions, the mark is a grey ? and the tooltip says to simulate. At equal item level an "Equip:" or "Use:" effect that only one side has decides the same way. The effect is not turned into stats, because the game gives an addon no proc rate.
 
 **The 90% and 50% worths are an assumption, not simulation data.** They are chosen so the main stat leads and the order still decides between items of one level. Both are sliders for that reason, and the page says the percent is not damage.
 

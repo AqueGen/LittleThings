@@ -3,7 +3,7 @@ package.path = "./Modules/GearCompare/?.lua;" .. package.path
 local Rules = require("GearCompareRules")
 
 local function item(loc, primary, stats)
-  local piece = { equipLoc = loc, primary = primary, haste = 0, crit = 0, mastery = 0, vers = 0, itemID = 1 }
+  local piece = { equipLoc = loc, primary = primary, haste = 0, crit = 0, mastery = 0, vers = 0, itemID = 1, level = 300 }
   for key, value in pairs(stats or {}) do piece[key] = value end
   return piece
 end
@@ -72,8 +72,8 @@ describe("gear compare", function()
 
   it("compares a ring with the weaker one, or with the same ring when worn", function()
     local worn = { [11] = item("INVTYPE_FINGER", 0, { crit = 200, itemID = 2 }), [12] = item("INVTYPE_FINGER", 0, { crit = 100, itemID = 3 }) }
-    assert.same({ 12 }, Rules.Compare(item("INVTYPE_FINGER", 0, { crit = 150 }), worn, ratings, GUIDE, FLAT).slots)
-    assert.same({ 11 }, Rules.Compare(item("INVTYPE_FINGER", 0, { crit = 150, itemID = 2 }), worn, ratings, GUIDE, FLAT).slots)
+    assert.equals(50, Rules.Compare(item("INVTYPE_FINGER", 0, { crit = 150 }), worn, ratings, GUIDE, FLAT).change.crit)
+    assert.equals(-50, Rules.Compare(item("INVTYPE_FINGER", 0, { crit = 150, itemID = 2 }), worn, ratings, GUIDE, FLAT).change.crit)
   end)
 
   it("weighs a two-hander against both hands and stays silent on half a pair", function()
@@ -99,6 +99,42 @@ describe("gear compare", function()
     local worn = { [1] = item("INVTYPE_HEAD", 100, { setID = 5 }) }
     assert.equals("caution", Rules.Verdict(Rules.Compare(item("INVTYPE_HEAD", 120), worn, ratings, GUIDE, FLAT), 1))
     assert.equals("better", Rules.Verdict(Rules.Compare(item("INVTYPE_HEAD", 120, { setID = 5 }), worn, ratings, GUIDE, FLAT), 1))
+  end)
+end)
+
+describe("gear compare doubt", function()
+  local function verdict(new, old)
+    return Rules.Verdict(Rules.Compare(item("INVTYPE_NECK", new[1], { level = new[2], effect = new[3] }),
+      { [2] = item("INVTYPE_NECK", old[1], { level = old[2], effect = old[3] }) }, { haste = 0, crit = 0, mastery = 0, vers = 0 }, GUIDE, FLAT), 1)
+  end
+
+  it("never calls gear of a lower item level better, nor of a higher one worse", function()
+    assert.equals("unsure", verdict({ 108, 321 }, { 100, 341, true }))
+    assert.equals("unsure", verdict({ 90, 341 }, { 100, 334 }))
+    assert.equals("better", verdict({ 108, 341 }, { 100, 334, true }))
+    assert.equals("worse", verdict({ 90, 321, true }, { 100, 334 }))
+    assert.equals("same", verdict({ 100, 321 }, { 100, 334 }))
+  end)
+
+  it("compares a ring with the one it does not fall below in item level", function()
+    local worn = { [11] = item("INVTYPE_FINGER", 0, { crit = 100, itemID = 2, level = 334 }),
+      [12] = item("INVTYPE_FINGER", 0, { crit = 120, itemID = 3, level = 311 }) }
+    local ring = item("INVTYPE_FINGER", 0, { crit = 150, level = 318 })
+    local result = Rules.Compare(ring, worn, { haste = 0, crit = 220, mastery = 0, vers = 0 }, GUIDE, FLAT)
+    assert.equals(7, result.levels)
+    assert.equals("better", Rules.Verdict(result, 1))
+  end)
+
+  it("lets a special effect decide at equal item level", function()
+    assert.equals("unsure", verdict({ 108, 334 }, { 100, 334, true }))
+    assert.equals("unsure", verdict({ 90, 334, true }, { 100, 334 }))
+    assert.equals("better", verdict({ 108, 334, true }, { 100, 334, true }))
+  end)
+
+  it("keeps a possible upgrade when worse gear is hidden", function()
+    assert.is_false(Rules.IsQuiet("unsure", -6))
+    assert.is_true(Rules.IsQuiet("unsure", 8))
+    assert.equals("?", Rules.Text("unsure", 8, "percent"))
   end)
 end)
 

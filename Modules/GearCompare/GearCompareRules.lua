@@ -110,12 +110,13 @@ function Rules.Compare(item, worn, ratings, steps, weights)
     local best
     for _, slots in ipairs(Rules.Swaps(item, worn) or {}) do
         local old = { primary = 0, haste = 0, crit = 0, mastery = 0, vers = 0 }
-        local losesSet = false
+        local losesSet, pieces, level, wornEffect = false, 0, 0, false
         for _, slot in ipairs(slots) do
             local piece = worn[slot]
             if piece then
                 for stat, amount in pairs(old) do old[stat] = amount + piece[stat] end
                 losesSet = losesSet or (piece.setID ~= nil and piece.setID ~= item.setID)
+                pieces, level, wornEffect = pieces + 1, level + piece.level, wornEffect or piece.effect
             end
         end
 
@@ -125,21 +126,35 @@ function Rules.Compare(item, worn, ratings, steps, weights)
             change[stat] = item[stat] - old[stat]
         end
         local before, after = Value(old, base, steps, weights), Value(item, base, steps, weights)
-        if not best or after - before > best.gain then
-            best = { gain = after - before, change = change, losesSet = losesSet, slots = slots,
+        local levels = pieces > 0 and item.level - level / pieces or 0
+        local keeps = levels >= 0
+        if not best or (keeps and not best.keeps) or (keeps == best.keeps and after - before > best.gain) then
+            best = { keeps = keeps, gain = after - before, change = change, losesSet = losesSet,
+                levels = levels,
+                effect = (item.effect and 1 or 0) - (wornEffect and 1 or 0), anyEffect = item.effect or wornEffect,
                 percent = before > 0 and (after - before) / before * 100 or 100 }
         end
     end
     return best
 end
 
+-- Stats alone do not overrule item level, nor an effect at equal level: effects are not in the percent.
 function Rules.Verdict(result, same)
-    if result.percent >= same then return result.losesSet and "caution" or "better" end
-    return result.percent <= -same and "worse" or "same"
+    if math.abs(result.percent) < same then return "same" end
+    local against = result.levels ~= 0 and result.levels or result.effect
+    if against * result.percent < 0 then return "unsure" end
+    if result.percent < 0 then return "worse" end
+    return result.losesSet and "caution" or "better"
+end
+
+-- What the "Worse and equal gear too" switch hides
+function Rules.IsQuiet(verdict, percent)
+    return verdict == "worse" or verdict == "same" or (verdict == "unsure" and percent > 0)
 end
 
 function Rules.Text(verdict, percent, style)
     if verdict == "same" then return "=" end
+    if verdict == "unsure" then return "?" end
     local mark = verdict == "caution" and "!" or ""
     if style == "sign" then return (percent > 0 and "+" or "-") .. mark end
     return string.format("%+d%%%s", math.max(-99, math.min(99, math.floor(percent + 0.5))), mark)

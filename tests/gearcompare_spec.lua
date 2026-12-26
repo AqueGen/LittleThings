@@ -51,6 +51,7 @@ describe("GearCompare", function()
       end,
       GetItemInfoInstant = function(l) return tonumber(l:match("item:(%d+)")) end,
       GetItemStats = function(l) return items[l].stats end,
+      GetDetailedItemLevelInfo = function(l) return items[l].level or 300 end,
       GetItemSpecInfo = function(l) return specs[l] end,
       IsEquippableItem = function() return true end,
       GetItemLocation = function() end,
@@ -58,7 +59,8 @@ describe("GearCompare", function()
     local bag = {}
     _G.C_Container = { GetContainerItemLink = function(_, slot) return bag[slot] end }
     _G.Bag = bag
-    _G.C_TooltipInfo = { GetInventoryItem = function() return { lines = { { leftText = "Equip: sometimes more" } } } end }
+    _G.C_TooltipInfo = { GetInventoryItem = function() return { lines = { { leftText = "Equip: sometimes more" } } } end,
+      GetHyperlink = function(l) return { lines = { { leftText = items[l].effect and "Equip: sometimes more" or "x" } } } end }
     _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
     _G.Enum = { BagIndex = { Backpack = 0 }, ItemClass = { Armor = 4 }, TooltipDataType = { Item = 0 } }
     _G.NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
@@ -121,7 +123,21 @@ describe("GearCompare", function()
     items[link(2)].stats.ITEM_MOD_HASTE_RATING_SHORT, items[link(2)].stats.ITEM_MOD_VERSATILITY = 178, 0
     onEvent(nil, "PLAYER_EQUIPMENT_CHANGED")
     on, text = judge(link(2))
+    assert.equals("?", text)
+    items[link(2)].effect = true
+    onEvent(nil, "PLAYER_EQUIPMENT_CHANGED")
+    on, text = judge(link(2))
     assert.equals("+", text:sub(1, 1))
+  end)
+
+  it("says why gear of a lower item level is no upgrade", function()
+    haste = 5
+    items[link(2)].stats.ITEM_MOD_HASTE_RATING_SHORT, items[link(2)].stats.ITEM_MOD_VERSATILITY = 178, 0
+    items[link(2)].level = 280
+    ns.GearCompare.Enable()
+    onTooltip(GameTooltip, { hyperlink = link(2), lines = {} })
+    assert.is_truthy(tip[1]:find("not sure. Stats are %d+%% better, but it is 20 item levels lower"))
+    assert.equals("Simulate before you swap.", tip[3])
   end)
 
   it("marks vendor items and clears them on the buyback tab", function()
@@ -197,6 +213,17 @@ describe("GearCompare", function()
     judge(link(2))
     assert.equals("haste", ns.db.gearCompareSteps[266][1].stat)
     assert.equals("vers", ns.db.gearCompareSteps[266][4].stat)
+    onTooltip(GameTooltip, { hyperlink = link(2), lines = {} })
+    assert.equals("The stat order is a guess. Set yours in LittleThings.", tip[3])
+  end)
+
+  it("starts from a Class Codex guide when there is one", function()
+    ns.db.gearCompareSteps = nil
+    ns.GearCompareImport.Guides = function() return { { name = "x", steps = { { stat = "haste", goal = 22 }, { stat = "crit" } } } } end
+    ns.GearCompare.Enable()
+    judge(link(2))
+    assert.equals(22, ns.db.gearCompareSteps[266][1].goal)
+    assert.is_nil(ns.db.gearCompareSteps[266].guess)
   end)
 
   it("shrinks a mark that is wider than the icon", function()

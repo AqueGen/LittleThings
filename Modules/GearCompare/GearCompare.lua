@@ -86,23 +86,53 @@ local function Read()
     return now
 end
 
+local function Guides()
+    return Import.Guides(ClassCodexSource, select(2, UnitClass("player")), (Spec()))
+end
+
+-- What the player wears most of is no advice, so the order made from it stays marked as a guess.
+local function GuessedSteps(ratings)
+    local steps = Rules.StartingSteps(ratings)
+    steps.guess = true
+    return steps
+end
+
 local function Steps(specID)
     ns.db.gearCompareSteps = ns.db.gearCompareSteps or {}
     local saved = ns.db.gearCompareSteps
     if not saved[specID] then
         local now = readings or Read()
         if not now then return nil end
-        saved[specID] = Rules.StartingSteps(now.rating)
+        local guide = Guides()[1]
+        saved[specID] = guide and guide.steps or GuessedSteps(now.rating)
     end
     return saved[specID]
 end
 
+local function CurrentSteps()
+    local specID = Spec()
+    return specID and Steps(specID) or {}
+end
+
+local function HasEffect(lines)
+    for _, line in ipairs(lines or {}) do
+        local text = line.leftText
+        if text and not issecretvalue(text)
+            and (text:find(ITEM_SPELL_TRIGGER_ONEQUIP, 1, true) == 1 or text:find(ITEM_SPELL_TRIGGER_ONUSE, 1, true) == 1) then
+            return true
+        end
+    end
+    return false
+end
+
 -- nil while the game is still loading the item
-local function Facts(link, primary)
+local function Facts(link, primary, tip)
     local _, _, _, _, _, _, _, _, equipLoc, _, _, classID, subclassID, _, _, setID = C_Item.GetItemInfo(link)
-    if not equipLoc then return nil end
+    local level = C_Item.GetDetailedItemLevelInfo(link)
+    if not equipLoc or not level then return nil end
     local stats = C_Item.GetItemStats(link) or {}
-    local facts = { itemID = C_Item.GetItemInfoInstant(link), equipLoc = equipLoc, classID = classID, subclassID = subclassID,
+    local facts = { itemID = C_Item.GetItemInfoInstant(link), level = level,
+        effect = HasEffect(tip and tip.lines), equipLoc = equipLoc, classID = classID, subclassID = subclassID,
         setID = setID, twoHand = Rules.IsTwoHand(equipLoc, subclassID), primary = stats[PRIMARY[primary]] or 0 }
     local total = facts.primary
     for stat, key in pairs(ITEM_STAT) do
@@ -129,7 +159,7 @@ local function State()
     for _, slot in ipairs(Rules.WORN_SLOTS) do
         local link = GetInventoryItemLink("player", slot)
         if link then
-            worn[slot] = Facts(link, primary)
+            worn[slot] = Facts(link, primary, C_TooltipInfo.GetInventoryItem("player", slot))
             complete = complete and worn[slot] ~= nil
         end
     end
@@ -165,7 +195,7 @@ local function Judge(link)
     if verdicts[link] ~= nil then return verdicts[link] end
     local now = State()
     if not now then return now end
-    local facts = Facts(link, now.primary)
+    local facts = Facts(link, now.primary, C_TooltipInfo.GetHyperlink(link))
     if not facts then
         incomplete = true
         return nil
@@ -179,7 +209,7 @@ end
 local function Mark(link)
     local result = Judge(link)
     if not result then return result end
-    if not Options().worse and (result.verdict == "worse" or result.verdict == "same") then return false end
+    if not Options().worse and Rules.IsQuiet(result.verdict, result.percent) then return false end
     return true, Rules.Text(result.verdict, result.percent, Options().style), Look.COLORS[result.verdict]
 end
 
@@ -239,17 +269,6 @@ local function Forget()
     end
 end
 
-local function HasEffect(lines)
-    for _, line in ipairs(lines or {}) do
-        local text = line.leftText
-        if text and not issecretvalue(text)
-            and (text:find(ITEM_SPELL_TRIGGER_ONEQUIP, 1, true) == 1 or text:find(ITEM_SPELL_TRIGGER_ONUSE, 1, true) == 1) then
-            return true
-        end
-    end
-    return false
-end
-
 local function Changes(result, primary)
     local parts = {}
     local function Add(amount, name)
@@ -265,6 +284,12 @@ end
 
 local function Headline(result)
     if result.verdict == "same" then return "About the same as what you wear" end
+    if result.verdict == "unsure" then
+        local levels = math.floor(math.abs(result.levels) + 0.5)
+        local reason = result.levels ~= 0 and string.format("it is %d item level%s %s", levels, levels == 1 and "" or "s", result.levels > 0 and "higher" or "lower")
+            or (result.effect > 0 and "it has a special effect" or "the worn piece has a special effect")
+        return string.format("not sure. Stats are %d%% %s, but %s", math.floor(math.abs(result.percent) + 0.5), result.percent > 0 and "better" or "worse", reason)
+    end
     return string.format("%d%% %s than what you wear", math.floor(math.abs(result.percent) + 0.5), result.percent > 0 and "better" or "worse")
 end
 
@@ -293,13 +318,9 @@ local function OnTooltip(tooltip, data)
     local changes = Changes(result, state and state.primary or select(3, Spec()))
     if changes ~= "" then tooltip:AddLine(changes, 1, 1, 1, true) end
     if result.losesSet then tooltip:AddLine("Takes off a set piece.", unpack(Look.COLORS.caution)) end
-
-    local effect = HasEffect(data.lines)
-    for _, slot in ipairs(result.slots) do
-        local worn = not effect and C_TooltipInfo.GetInventoryItem("player", slot)
-        effect = effect or (worn and HasEffect(worn.lines)) or false
-    end
-    if effect then tooltip:AddLine("Special effects are not counted.", unpack(T.muted)) end
+    if CurrentSteps().guess then tooltip:AddLine("The stat order is a guess. Set yours in LittleThings.", unpack(Look.COLORS.caution)) end
+    if result.verdict == "unsure" then tooltip:AddLine("Simulate before you swap.", unpack(Look.COLORS.caution)) end
+    if result.anyEffect then tooltip:AddLine("Special effects are not counted.", unpack(T.muted)) end
 end
 
 local function OnEvent(_, event)
@@ -351,7 +372,7 @@ local pane, sample
 
 function Preview.Attach(target)
     pane = target
-    pane:SetCaption("Preview: the mark on four sample items")
+    pane:SetCaption("Preview: the mark on sample items")
 end
 
 function Preview.Refresh()
@@ -381,11 +402,6 @@ local function Option(key, spec)
     return spec
 end
 
-local function CurrentSteps()
-    local specID = Spec()
-    return specID and Steps(specID) or {}
-end
-
 local replaced = {}
 local unread = false
 
@@ -404,10 +420,6 @@ local function ImportText(text)
     local steps = Import.Parse(text, StatNames())
     unread = steps == nil
     if steps then Replace(steps) end
-end
-
-local function Guides()
-    return Import.Guides(ClassCodexSource, select(2, UnitClass("player")), (Spec()))
 end
 
 local picked
@@ -444,6 +456,8 @@ end
 function GearCompare.Pages(page)
     local order = page:Group("Stat order")
     order:Note({ color = T.gold, text = "Do not follow any order blindly: it is common advice, not an answer for your character. Simulate first. Only a simulation (Raidbots Top Gear, SimulationCraft) shows what is better for you." })
+    order:Note({ text = "This order is a guess: the stats you have most of come first. Pick a ready order, paste a guide's line or set your own.",
+        color = Look.COLORS.caution, visible = function() return CurrentSteps().guess == true end })
     order:Dropdown({ label = "Ready order", hint = "Guide orders from the installed addon Class Codex",
         tooltip = "Replaces the order below with a guide's order for your specialization. Class Codex carries them and updates them; LittleThings only reads them.",
         visible = function() return #Guides() > 0 end,
@@ -471,12 +485,14 @@ function GearCompare.Pages(page)
         weights = function() return Rules.Weights(CurrentSteps(), Options().top, Options().low) end,
         changed = function()
             unread = false
+            CurrentSteps().guess = nil
             Changed()
         end })
     order:Button({ label = "Add a stat", width = 180, visible = function() return #CurrentSteps() > 0 and #CurrentSteps() < Rules.MAX_STEPS end,
         tooltip = "Adds a place at the end. A stat can stand many times: until a percent or a rating first, later again.",
         onClick = function()
             Rules.AddStep(CurrentSteps(), "vers")
+            CurrentSteps().guess = nil
             Changed()
         end })
     order:Note({ text = Goals, visible = function() return Goals() ~= "" end })
@@ -484,7 +500,7 @@ function GearCompare.Pages(page)
         tooltip = "Puts the stats you have most of first.",
         onClick = function()
             local now = Read()
-            if now then Replace(Rules.StartingSteps(now.rating)) end
+            if now then Replace(GuessedSteps(now.rating)) end
         end })
     order:Button({ label = "Undo", width = 180, visible = function() return replaced[Spec() or 0] ~= nil end,
         tooltip = "Brings back the order from before the last import, ready order or start over.",
@@ -515,7 +531,7 @@ function GearCompare.Pages(page)
         return spec
     end
     local count = page:Group("How it counts")
-    count:Note("The percent compares the stats of two items, with your main stat worth 100% per point. It is not damage or healing. Item effects and gems are not counted.")
+    count:Note("The percent compares the stats of two items, with your main stat worth 100% per point. It is not damage or healing. Item effects and gems are not counted. A ? means the stats and the item level disagree: simulate before you swap.")
     count:Slider(Shared(Option("top", { label = "First stat is worth", min = 30, max = 150, step = 5, format = "%d%%",
         hint = "Against one point of your main stat, for places without their own worth" })))
     count:Slider(Shared(Option("low", { label = "Last stat is worth", min = 10, max = 100, step = 5, format = "%d%%",
