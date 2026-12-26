@@ -19,7 +19,7 @@ Colors, borders and spacing come from the LibVelvet-1.0 copy in `Libs/` (`Tokens
 
 ## Preview
 
-- A module that draws something on screen has a preview pane: on the right in a wide window, on top in a narrow one (the window goes down to 790x530). Its content fits a 356 px wide stage without scaling.
+- A module that draws something on screen has a preview pane: on the right in a wide window, on top in a narrow one (the window goes down to 790x560). Its content fits a 356 px wide stage without scaling.
 - The preview uses the module's real drawing code, never a copy of it.
 - New in LittleThings shows the same sample when the module has one (`Sample`).
 

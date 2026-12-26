@@ -67,6 +67,9 @@ function PanelMove.Available(isOn)
     for _, key in ipairs(MODULES) do
         if isOn(key) then return true end
     end
+    for _, spec in pairs(panels) do
+        if spec.key and isOn(spec.key) then return true end
+    end
     return false
 end
 
