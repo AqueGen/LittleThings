@@ -424,3 +424,18 @@ Better or worse gear is on. Open the list with `/lt best`.
 - [ ] Two rings of the same name are never offered together, and a third embellished piece is not offered.
 - [ ] In combat the window says it waits; after combat the list comes back.
 - [ ] A fresh login with full bags: "Loading your items..." turns into the list by itself.
+
+## 27. Ask before leaving
+
+Switch on Ask before leaving (Party and raid). It is off by default.
+
+- [ ] In a running key, right-click your own player frame, Leave Party: the window says the key is still running. Stay and Esc keep you in, Leave takes you out. The same from your own frame in the party frames.
+- [ ] In the dungeon before the key starts, and after it is completed (also after `/reload`): you leave at once.
+- [ ] In a running key, die and stand outside the dungeon: note whether it asks.
+- [ ] Inside a raid with bosses left: Leave Party in the menu and on the raid manager says the raid is not finished. Note whether it asks before the first boss.
+- [ ] After the last boss of the raid, and in a raid group outside the instance: you leave at once.
+- [ ] In a delve, a normal dungeon, the open world and Raid Finder: you leave as without the addon.
+- [ ] With AutoSay on: Stay sends no goodbye, Leave sends one.
+- [ ] With the window open, get removed from the group or finish the key: the window closes.
+- [ ] Switch the module off: both controls leave at once, no reload.
+- [ ] **In combat, and after a Stay: a target marker and Set Focus from the same menu still work, no `ADDON_ACTION_BLOCKED`, BugSack empty.**
