@@ -5,6 +5,7 @@ local BagMarks = {}
 
 local MARKER_SIZE = 14
 local REFRESH_DELAY = 0.5
+local LIFTED_SIZE, LIFTED_GAP = 9, 3
 
 local marks = {}
 local cornersRegistered = {}
@@ -69,6 +70,24 @@ function BagMarks.QueueRefresh()
     end
 end
 
+-- Both bottom corners of one icon are too narrow for "Low" and "-24%" side by side.
+local function PercentBeside(bag, slot)
+    for _, mark in ipairs(marks) do
+        if mark.corner.corner == "bottom_right" and BagMarks.CornerActive(mark.corner.id) and mark.Judge(bag, slot) then
+            return true
+        end
+    end
+    return false
+end
+
+-- The empty second line lifts the small text between the item level and the percent; Baganator owns the anchor.
+local function WriteFixed(widget, caption, lifted)
+    local font, size, flags = NumberFontNormal:GetFont()
+    widget:SetFont(font, lifted and LIFTED_SIZE or size, flags)
+    widget:SetSpacing(lifted and LIFTED_GAP or 0)
+    widget:SetText(lifted and caption .. "\n " or caption)
+end
+
 -- Enable runs at PLAYER_LOGIN, after every addon that is not load-on-demand,
 -- so Baganator is either loaded by now or not installed.
 -- isFast and never nil: Baganator retries nil and slow widgets from a queue, and one error there
@@ -85,7 +104,9 @@ local function RegisterCorner(mark)
             return false
         end
         local on, text, color = mark.Judge(location.bagID, location.slotIndex)
-        if on and text then
+        if on and corner.text then
+            WriteFixed(widget, corner.text, PercentBeside(location.bagID, location.slotIndex))
+        elseif on then
             widget:SetText(text)
             widget:SetTextColor(unpack(color))
         end
@@ -93,7 +114,6 @@ local function RegisterCorner(mark)
     end, function(itemButton)
         local text = itemButton:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
         if corner.text then
-            text:SetText(corner.text)
             text:SetTextColor(unpack(corner.color))
         end
         text.sizeFont = true
