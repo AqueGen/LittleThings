@@ -19,20 +19,29 @@ local function ContainerFrames()
     return frames
 end
 
+local function NewIcon(button, mark)
+    local marker = button:CreateTexture(nil, "OVERLAY", nil, 7)
+    marker:SetAtlas(mark.atlas)
+    marker:SetSize(MARKER_SIZE, MARKER_SIZE)
+    marker:SetPoint("TOPRIGHT", button, "TOPRIGHT", -2, -2)
+    return marker
+end
+
 local function PaintFrame(frame)
     for _, button in frame:EnumerateValidItems() do
         for _, mark in ipairs(marks) do
-            local on = mark.Judge(button:GetBagID(), button:GetID()) == true
+            local on, text, color = mark.Judge(button:GetBagID(), button:GetID())
+            on = on == true
             local marker = mark.markers[button]
             if on and not marker then
-                marker = button:CreateTexture(nil, "OVERLAY", nil, 7)
-                marker:SetAtlas(mark.atlas)
-                marker:SetSize(MARKER_SIZE, MARKER_SIZE)
-                marker:SetPoint("TOPRIGHT", button, "TOPRIGHT", -2, -2)
+                marker = (mark.NewMarker or NewIcon)(button, mark)
                 mark.markers[button] = marker
             end
             if marker then
                 marker:SetShown(on)
+                if on and mark.Dress then
+                    mark.Dress(marker, button, text, color)
+                end
             end
         end
     end
@@ -68,27 +77,35 @@ local function RegisterCorner(mark)
         return
     end
     cornersRegistered[corner.id] = true
-    Baganator.API.RegisterCornerWidget(corner.label, corner.id, function(_, details)
+    Baganator.API.RegisterCornerWidget(corner.label, corner.id, function(widget, details)
         local location = details.itemLocation
         if not (location and location.bagID and location.slotIndex) then
             return false
         end
-        return mark.Judge(location.bagID, location.slotIndex)
+        local on, text, color = mark.Judge(location.bagID, location.slotIndex)
+        if on and text then
+            widget:SetText(text)
+            widget:SetTextColor(unpack(color))
+        end
+        return on
     end, function(itemButton)
         local text = itemButton:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-        text:SetText(corner.text)
-        text:SetTextColor(unpack(corner.color))
+        if corner.text then
+            text:SetText(corner.text)
+            text:SetTextColor(unpack(corner.color))
+        end
         text.sizeFont = true
         return text
-    end, { corner = "bottom_left", priority = corner.priority })
+    end, { corner = corner.corner or "bottom_left", priority = corner.priority })
 end
 
 function BagMarks.CornerActive(id)
     return cornersRegistered[id] == true and Baganator.API.IsCornerWidgetActive(id)
 end
 
--- mark: Judge(bag, slot) returning true to mark (it checks its own switch),
--- atlas for Blizzard's bags, corner = { label, id, text, color, priority } for Baganator.
+-- mark: Judge(bag, slot) returning true to mark (it checks its own switch), plus text and color
+-- for a mark that differs per item. Blizzard's bags: atlas, or NewMarker(button) with
+-- Dress(marker, button, text, color). Baganator: corner = { label, id, text, color, priority, corner }.
 function BagMarks.Enable(mark)
     if not mark.markers then
         mark.markers = setmetatable({}, { __mode = "k" })

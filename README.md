@@ -56,6 +56,16 @@ One switch at the top of the Group finder page, on by default. While on, each of
 
 On by default. Every loot row in the Adventure Guide gets small icons for the specializations the item drops for: your class, or the class picked in the journal's filter. When every spec of the class gets it, one class icon stands in for them. With All classes on it shows every class, folded the same way into a class icon, a role icon (tank, healer, damage) or a single icon when everyone gets the item. By default the icons stand in one column in each row's bottom right corner, on the boss line where the row has one, and the armor type moves left only where they would cover it. They can sit on the name line instead, right of the item name. Size is 12 to 24 pixels. Below a boss's loot list sits a row of loot specialization icons, 40 pixels by default, so the loot spec can be set right after looking at what drops. When the loot spec follows the current spec, the current spec's icon is framed. A checkbox on the page hides the row, and a slider sizes it.
 
+### Better or worse gear
+
+Off by default. A percent on every piece of gear a vendor sells and in your bags, without hovering: green is better than what you wear in that slot, red is worse, a grey = is about the same, amber with a ! is better but takes off a set piece. The item tooltip gets the same verdict in words with every stat you gain and lose, and that line works with any bag addon.
+
+It counts your main stat and your own order of secondary stats, as class guides write it: up to six places, each with a stat and, if you want, a percent it counts until. Haste until 22%, Critical Strike, Mastery, Haste, Versatility means Haste comes first below 22% on your character sheet and fourth above it, and an item that crosses the 22% is counted partly each way. Every specialization has its own order; it starts from the stats you have most of.
+
+The percent compares the stats of two items. It is not damage or healing, and a simulation is more exact: by default a point of the first stat is worth 90% of a point of main stat and the last one half of the first, both adjustable. Item effects and gems are not counted, so trinkets get no mark until you switch them on. Rings are compared with the weaker of the two you wear, a two-hander with both hands, and a one-hander gets no mark while you wear a two-hander. Armor of another type and gear for another specialization get no mark. In combat the game can hide your stats; the last readable ones are used until combat ends.
+
+Marks show at the vendor, in Blizzard's bags and in Baganator, where it is a corner widget, "LittleThings: better or worse gear", that you can move or turn off under Icon Corners on the Icons tab of Baganator's settings. The page sets where they show, the corner, the text size, percent or only plus and minus, and whether worse gear is marked at all.
+
 ### Gear in bags
 
 One page for the two bag marks below, each with its own switch. The page switch is on by default and turns both off at once.

@@ -369,3 +369,21 @@ Switch on the Raid marker panel (Show when solo) and Party calls; join a party s
 - [ ] Hide in combat on the raid marker panel with Party calls docked and merged: in combat the raid panel and the merged background hide, Party calls stays where it was docked; after combat the merged background is back.
 - [ ] Reload: dock, merge, collapse, mouse-over and opacity are all as left.
 - [ ] **After all of the above, `Logs/taint.log` has no LittleThings entries.**
+
+## 24. Better or worse gear
+
+Switch on Better or worse gear (Character and loot). It is off by default. Set the order to Haste until 22, Critical Strike, Mastery, Haste, Versatility.
+
+- [ ] New in LittleThings shows the module with four sample icons and an Enable switch; the menu entry stands between Journal loot and Gear in bags.
+- [ ] A gear vendor: every piece for your spec shows a percent on its icon, page 2 too, with 10 and with 20 items per page (EnhanceQoL). Armor of another type and other specs' gear show nothing. The Buyback tab shows no marks, and back on the first tab they return.
+- [ ] The percent on the icon and in the tooltip match; the stats gained and lost match Blizzard's comparison tooltip.
+- [ ] Haste below 22% on the character sheet: a Haste item rates higher than the same item with Mastery. Haste above 22%: lower. The line under the order names the place Haste counts at.
+- [ ] Change the order, a percent or a slider with the vendor open: the marks change at once.
+- [ ] Equip a piece: marks update without reopening the bags. Change specialization: the page shows the other order and the marks change.
+- [ ] Two rings: compared with the weaker one. A two-hander while wearing a one-hander and an off-hand: against both. A one-hander while wearing a two-hander: no mark.
+- [ ] A better non-set piece that breaks a 2 or 4 piece bonus: amber with "!", the tooltip says "Takes off a set piece."
+- [ ] Trinkets: no mark until Trinkets is on. A piece with an Equip or Use effect: the tooltip says "Special effects are not counted."
+- [ ] Baganator: the mark stands in the bottom right corner; Icon Corners lists "LittleThings: better or worse gear". Disable Baganator, `/reload`: Blizzard's bags show it in the corner set on the page.
+- [ ] A big difference (+24%!) stays inside the icon at every text size.
+- [ ] Switch the module off: every mark goes at once, vendor and bags.
+- [ ] **`/console taintLog 1`, buy an item, use and equip items from Blizzard's bags in combat: no LittleThings entries in `Logs/taint.log`, BugSack empty.**

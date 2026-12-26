@@ -79,3 +79,13 @@ The old saved variables are still declared in the TOC and adopted once at login 
 **The group creation helpers are gone (2026-10-11).** Default playstyle called `LFGListEntryCreation_OnPlayStyleSelectedInternal`, and the Mythic+ pick and the keystone click called `LFGListEntryCreation_Select`, all from our stack. On 12.x that leaves the entry creation frame tainted, and Blizzard's own listing path then blocks (`ADDON_ACTION_BLOCKED SetEntryTitle()`, 2026-10-04) or dies on a secret (`LFGList.lua:1760` through `LFGListEntryCreation_ListGroup`, 469x on 2026-10-09). The module already switched itself off after the first block, so it was dead code with a settings page. Nothing public does it cleanly either: PremadeGroupsQOL and PersistPlaystyle write the same fields and get the same blocks. The keystone list stays as a read-only list under its own switch, Group keystones.
 
 **Settings moved to an own window (2026-10-09).** The Blizzard Settings pages could not open in combat, hid a module's page while it was off (kept in step by rewriting `ns.category:GetSubcategories()`, which has no public remove call), and each module carried its own copy of the proxy and slider helpers. The window (`UI/Window.lua`) has a side menu built from `ns.MODULES` by `UI/MenuModel.lua`, and modules fill their pages through `UI/Widgets.lua` (`page:Group(title)`, then `Check`, `Slider`, `Dropdown`, `Button`, `Note`), laid out by `UI/WidgetRules.lua`. Pages are built lazily, so option tables fill their own defaults in their accessors instead of in `Pages`. Module switches and controls that change CVars or run Blizzard code are locked in combat, because no module was ever switched mid-fight under the old panel. Blizzard Settings keeps one signpost page with an Open button.
+
+## Better or worse gear (2026-12-26)
+
+**The order comes from the player, no per-spec table ships.** Guide orders change with every tuning pass, so a shipped table would go stale and the percent would be wrong without a sign of it. The first order is the player's own ratings, highest first.
+
+**A stat may stand twice.** "Haste until 22%, later Haste again" is how guides write a goal. Rating below the goal counts at the first place, rating above it at the stat's next place, or at the last place's worth when there is none, so an item that crosses the goal is split.
+
+**The 90% and 50% worths are an assumption, not simulation data.** They are chosen so the main stat leads and the order still decides between items of one level. Both are sliders for that reason, and the page says the percent is not damage.
+
+**Its own page, not a third mark under Gear in bags**, because it covers vendors and tooltips too.

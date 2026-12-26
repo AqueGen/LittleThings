@@ -223,6 +223,54 @@ function Group:Slider(spec)
     end, spec.visible)
 end
 
+local function BindInput(group, box, spec)
+    local function Commit(self)
+        if Locked(spec) then
+            self:SetText(spec.get() or "")
+            return
+        end
+        local text = self:GetText()
+        if text ~= tostring(spec.get() or "") then
+            spec.set(text)
+            group.page:Refresh()
+        end
+    end
+    box:SetScript("OnEnterPressed", function(self)
+        Commit(self)
+        self:ClearFocus()
+    end)
+    box:HookScript("OnEditFocusLost", Commit)
+    box:SetScript("OnEscapePressed", function(self)
+        self:SetText(spec.get() or "")
+        self:ClearFocus()
+    end)
+end
+
+-- spec.side: a small input after the dropdown, { before, after, width, tooltip, get, set, visible }
+local function SideInput(group, holder, dropdown, side)
+    local parts = {}
+    local function Word(text, anchor)
+        local word = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        word:SetPoint("LEFT", anchor, "RIGHT", VALUE_GAP, 0)
+        word:SetTextColor(unpack(T.text))
+        word:SetText(text)
+        parts[#parts + 1] = word
+        return word
+    end
+    local before = Word(side.before, dropdown)
+    local box = UI.Input(holder, side.width)
+    box:SetPoint("LEFT", before, "RIGHT", VALUE_GAP, 0)
+    BindInput(group, box, side)
+    HookHover(box, side)
+    parts[#parts + 1] = box
+    Word(side.after, box)
+    return function()
+        local shown = not side.visible or side.visible()
+        for _, part in ipairs(parts) do part:SetShown(shown) end
+        if not box:HasFocus() then box:SetText(tostring(side.get() or "")) end
+    end
+end
+
 function Group:Dropdown(spec)
     local group = self
     local holder = CreateFrame("Frame", nil, self.frame)
@@ -254,8 +302,10 @@ function Group:Dropdown(spec)
         end
     end)
     HookHover(dropdown, spec)
+    local paintSide = spec.side and SideInput(self, holder, dropdown, spec.side)
     local height, paintHint = AddHint(self, spec, holder, LABEL_W + CONTROL_W, 26, 0)
     self:Add(holder, height, function()
+        if paintSide then paintSide() end
         local current = spec.get()
         local options = Options()
         if spec.default ~= nil and #options > 0 and Rules.Known(options, current, spec.default) ~= current then
@@ -291,26 +341,7 @@ function Group:Input(spec)
         icon:SetSize(22, 22)
         icon:SetPoint("LEFT", box, "RIGHT", 6, 0)
     end
-    local function Commit(self)
-        if Locked(spec) then
-            self:SetText(spec.get() or "")
-            return
-        end
-        local text = self:GetText()
-        if text ~= tostring(spec.get() or "") then
-            spec.set(text)
-            group.page:Refresh()
-        end
-    end
-    box:SetScript("OnEnterPressed", function(self)
-        Commit(self)
-        self:ClearFocus()
-    end)
-    box:HookScript("OnEditFocusLost", Commit)
-    box:SetScript("OnEscapePressed", function(self)
-        self:SetText(spec.get() or "")
-        self:ClearFocus()
-    end)
+    BindInput(group, box, spec)
     local height, paintHint = AddHint(self, spec, holder, LABEL_W + width + 28, 26, 0)
     self:Add(holder, height, function()
         if not box:HasFocus() then
@@ -434,13 +465,14 @@ function Group:Note(spec)
     text:SetWidth(NOTE_W)
     text:SetJustifyH("LEFT")
     text:SetTextColor(unpack(T.muted))
-    text:SetText(spec.text)
+    local live = type(spec.text) == "function" and function() text:SetText(spec.text()) end or nil
+    if not live then text:SetText(spec.text) end
     -- Wraps to the box on a narrow window, never wider than a comfortable line
     self:Add(text, function()
         local room = (box:GetWidth() or 0) - 2 * PAD
         text:SetWidth(room > 100 and math.min(NOTE_W, room) or NOTE_W)
         return text:GetStringHeight()
-    end, nil, spec.visible)
+    end, live, spec.visible)
 end
 
 function Group:Scoped(predicate)

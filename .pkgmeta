@@ -12,6 +12,7 @@ manual-changelog:
 
 ignore:
   - README.md
+  - DESIGN.md
   - RELEASE_NOTES.md
   - .gitignore
   - .github

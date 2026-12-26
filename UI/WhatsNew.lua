@@ -63,6 +63,12 @@ local function Build(rows)
         local group = page:Group(Rules.Title(row, ns.MODULES))
         group:Note(row.hint or row.tooltip)
         group:Check(EnableSpec(row))
+        for _, module in ipairs(ns.ModulesFor(row.key)) do
+            if module.Sample then
+                local sample = module.Sample(group.frame)
+                group:Add(sample, sample:GetHeight())
+            end
+        end
     end
     page.frame:Show()
     page:Refresh()
