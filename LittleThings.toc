@@ -34,6 +34,7 @@ Modules/LogLink/LogLinkUrl.lua
 Modules/LogLink/LogLink.lua
 Modules/IconButtons.lua
 Modules/CharacterPanel.lua
+Modules/SetSlots.lua
 Modules/JournalLoot/JournalLootIcons.lua
 Modules/JournalLoot/JournalLoot.lua
 Modules/Performance/GraphicsPreset.lua

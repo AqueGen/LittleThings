@@ -95,3 +95,11 @@ The old saved variables are still declared in the TOC and adopted once at login 
 **The 90% and 50% worths are an assumption, not simulation data.** They are chosen so the main stat leads and the order still decides between items of one level. Both are sliders for that reason, and the page says the percent is not damage.
 
 **Its own page, not a third mark under Gear in bags**, because it covers vendors and tooltips too.
+
+## Equipment set slots (2026-12-26)
+
+**The new set is saved a second time to keep its slots.** `GearManagerPopupFrameMixin:OkayButton_OnClick` hides the window first, its `OnHide` calls `PaperDollFrame_ClearIgnoredSlots`, and only then the set is created (`PaperDollFrame.lua:2460,2494,2521`). The module remembers the choice, finds the new set by its name, compares its slots and saves it again only when they differ. By name, because the order of `GetEquipmentSetIDs` is not documented and a wrong guess would overwrite another set.
+
+**An unsaved change of a selected set is put back after every `PaperDollEquipmentManagerPane_Update`.** That function runs on each bag update and reads the saved slots of the selected set again (`PaperDollFrame.lua:2594,2720`), so a change was gone before Save was confirmed. The change is dropped on Save, when another set is selected and when the tab closes.
+
+**Blizzard's `ignored` flag on the slot buttons is not written.** The choice lives in `C_EquipmentSet`, and the overlay is shown through the texture. Writing the flag from here would taint a field that Blizzard's slot menu reads. The cost: that menu can offer "ignore" on a slot that is ignored already.

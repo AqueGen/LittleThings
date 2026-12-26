@@ -52,6 +52,10 @@ One switch at the top of the Group finder page, on by default. While on, each of
 
 **Sign-up role icons.** Small tank, healer and damage icons at the top of the premade group search show the roles you sign up with, and one click switches a role. These are the Dungeon Finder roles: Blizzard's sign-up dialog starts from them, and addons that sign up in one click or skip the dialog use them as they are, so a role left over from another spec shows here before you apply. Roles your class cannot play are not shown.
 
+### Equipment set slots
+
+Off by default. Blizzard's Equipment Manager opens a small menu on every slot you want a set to leave alone. This module puts a tick on every slot instead, plus two icon buttons above the weapons, include all slots and ignore all slots. They show on the character panel while you name a new set or have a set selected. An option starts every new set with all slots ignored, so you tick only what the set should change. A new set keeps the slots you picked. For an existing set press Blizzard's Save, which also saves the gear you wear in the ticked slots.
+
 ### Journal loot
 
 On by default. Every loot row in the Adventure Guide gets small icons for the specializations the item drops for: your class, or the class picked in the journal's filter. When every spec of the class gets it, one class icon stands in for them. With All classes on it shows every class, folded the same way into a class icon, a role icon (tank, healer, damage) or a single icon when everyone gets the item. By default the icons stand in one column in each row's bottom right corner, on the boss line where the row has one, and the armor type moves left only where they would cover it. They can sit on the name line instead, right of the item name. Size is 12 to 24 pixels. Below a boss's loot list sits a row of loot specialization icons, 40 pixels by default, so the loot spec can be set right after looking at what drops. When the loot spec follows the current spec, the current spec's icon is framed. A checkbox on the page hides the row, and a slider sizes it.
