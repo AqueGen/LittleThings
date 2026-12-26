@@ -454,3 +454,21 @@ Switch on Do not forget (Character and loot). It is off by default.
 - [ ] The four icons (vault chest, crest, bonus roll, class) are drawn.
 - [ ] Move the panels: the panel shows samples also when nothing waits, moves, keeps its place after `/reload`, and Reset positions puts it at the top centre. Enter combat with it open: it closes.
 - [ ] The X closes it. Opening the Great Vault, or a portal to another zone, leaves it open. `/lt reminders` in combat prints one line and opens nothing.
+
+## 29. Group you joined
+
+Switch on Group you joined (Group finder, Other tools). It is off by default.
+
+- [ ] Join a Mythic+ group from a real listing: one card and one chat line, with the dungeon, the title as it was written, and the role you were taken for.
+- [ ] The portal button lies exactly over the picture and casts the right portal. Its tooltip is the spell's. With the portal on cooldown the time stands on the icon.
+- [ ] A dungeon whose portal you have not learned: "Portal not learned", no button.
+- [ ] Apply as a party member while your leader signs the group up: the card opens for you too, once, and stays. If not, note the order of `GROUP_JOINED`, `GROUP_LEFT` and `LFG_LIST_JOINED_GROUP` in `/etrace`.
+- [ ] Accept an invitation while you still stand in the last dungeon: the card comes there, or at the latest after you leave it.
+- [ ] Accept an invitation in combat: the card comes after the fight.
+- [ ] Enter combat with the card up: the button goes away, the card says "Portal available after combat"; after the fight the button is back. X in combat closes the card.
+- [ ] **Leave the group in combat and watch the first second after the fight: no portal button appears anywhere.**
+- [ ] Enter the dungeon: the card closes. `/lt group` shows it again; after leaving the group it says "No group to show."
+- [ ] Join a raid, a delve and a PvP listing: nothing opens.
+- [ ] Move the panels: the card shows a sample, moves with its button when it is really open, keeps its place after `/reload`.
+- [ ] With Keystone Polaris on: both windows may come, and the settings page says so.
+- [ ] No `ADDON_ACTION_BLOCKED`, BugSack empty.
