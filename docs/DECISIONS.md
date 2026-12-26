@@ -121,3 +121,9 @@ The old saved variables are still declared in the TOC and adopted once at login 
 **An unsaved change of a selected set is put back after every `PaperDollEquipmentManagerPane_Update`.** That function runs on each bag update and reads the saved slots of the selected set again (`PaperDollFrame.lua:2594,2720`), so a change was gone before Save was confirmed. The change is dropped on Save, when another set is selected and when the tab closes.
 
 **Blizzard's `ignored` flag on the slot buttons is not written.** The choice lives in `C_EquipmentSet`, and it is shown with our own mark and dark layer; Blizzard's big sign only gets alpha 0 meanwhile, because Blizzard shows it again on every slot update. Writing the flag from here would taint a field that Blizzard's slot menu reads. The cost: that menu can offer "ignore" on a slot that is ignored already.
+
+## Ask before leaving (2026-12-26)
+
+**The question sits on Blizzard's two controls, not on `C_PartyInfo.LeaveParty`.** Other addons hook that function to notice a leave (AutoSay and RaiderIO do). With a replacement they would see a leave the player then cancels, or miss a real one, and an addon with its own question would ask twice. The controls are the entry in `MENU_UNIT_SELF` (`UnitPopupMenus.lua:26`) and `CompactRaidFrameManagerLeavePartyButton`, which the gamepad menu also clicks (`Blizzard_CompactRaidFrameManager.lua:434`).
+
+**It asks only while a run is going.** The owner leaves freely before a key starts and after it ends, and a question there is noise. A key counts from `C_ChallengeMode.IsChallengeModeActive()` until `CHALLENGE_MODE_COMPLETED`; the event is needed because the dungeon can still look like a key after the end. A raid counts while the player is inside and `GetInstanceLockTimeRemaining` does not report every boss as killed. When it reports no bosses at all, the module asks: a needless question costs less than a lost raid spot.
