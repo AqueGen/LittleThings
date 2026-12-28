@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.24.0](https://github.com/AqueGen/LittleThings/compare/v0.23.2...v0.24.0) (2026-12-28)
+
+
+### Features
+
+* ask before leaving a running key or an unfinished raid ([#83](https://github.com/AqueGen/LittleThings/issues/83)) ([eaf00a2](https://github.com/AqueGen/LittleThings/commit/eaf00a20018b60f602e552ff844b0a5ed5091057))
+* close the login reminder by itself and show the time left ([#87](https://github.com/AqueGen/LittleThings/issues/87)) ([45a5b99](https://github.com/AqueGen/LittleThings/commit/45a5b996243e3de2907e5e8d2e9d636561f0532b))
+* close windows that open by themselves after 30 seconds, and the group card after its portal ([#89](https://github.com/AqueGen/LittleThings/issues/89)) ([4798509](https://github.com/AqueGen/LittleThings/commit/4798509279d1e25dbc9174478f2e9d0e58093b1d))
+* list the best gear from bags and bank ([#81](https://github.com/AqueGen/LittleThings/issues/81)) ([04f65b0](https://github.com/AqueGen/LittleThings/commit/04f65b0ca02df6b6a368f18d5ce58131a8a34ea8))
+* mark better and worse gear at vendors and in bags ([#79](https://github.com/AqueGen/LittleThings/issues/79)) ([d483b9f](https://github.com/AqueGen/LittleThings/commit/d483b9ffd690314675529251ef518c63aed6a1d6))
+* pick the slots of an equipment set with one click ([#80](https://github.com/AqueGen/LittleThings/issues/80)) ([f2d42b5](https://github.com/AqueGen/LittleThings/commit/f2d42b53f654d30d8b90f8b2dda63db6e9ba8d40))
+* remind after login of what is waiting ([#84](https://github.com/AqueGen/LittleThings/issues/84)) ([c59310a](https://github.com/AqueGen/LittleThings/commit/c59310a42a7b45f70643f6110fb71055695af0f0))
+* set the stat order of every specialization from one page ([#82](https://github.com/AqueGen/LittleThings/issues/82)) ([f2473e7](https://github.com/AqueGen/LittleThings/commit/f2473e74bb9fe6496359df9cd08dad55fc9e13d0))
+* settings pages in one style, resurrection notice in Battle res guard, 12.2 support ([#86](https://github.com/AqueGen/LittleThings/issues/86)) ([16435c0](https://github.com/AqueGen/LittleThings/commit/16435c0f81270798cc02475e8b754ec9d86523d4))
+* show the Mythic+ group you joined with its portal ([#85](https://github.com/AqueGen/LittleThings/issues/85)) ([d593528](https://github.com/AqueGen/LittleThings/commit/d5935281ef3ef00b34c4b611d1ad50ae49c338ef))
+
+
+### Bug Fixes
+
+* open the login reminder after the loading screen ([#88](https://github.com/AqueGen/LittleThings/issues/88)) ([34945cd](https://github.com/AqueGen/LittleThings/commit/34945cd24b32b12200277e28577d72954e79fe2a))
+* remember shown modules so New in LittleThings never repeats ([#75](https://github.com/AqueGen/LittleThings/issues/75)) ([c59749c](https://github.com/AqueGen/LittleThings/commit/c59749cbd098d0995eed69423e9962caa3fb7ab7))
+
 ## [0.23.2](https://github.com/AqueGen/LittleThings/compare/v0.23.1...v0.23.2) (2026-12-02)
 
 
