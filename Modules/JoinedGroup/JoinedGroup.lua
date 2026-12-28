@@ -47,7 +47,7 @@ local function Step(instanceMap)
     local action = Rules.Step(state, { now = GetTime(), grouped = IsInGroup(HOME), combat = InCombatLockdown(),
         instanceMap = instanceMap })
     if action == "open" then
-        Card.Open(state.current)
+        Card.Open(state.current, ns.NoticePanel.STAY)
         Announce(state.current)
     elseif action == "close" then
         Card.Close()
@@ -94,6 +94,12 @@ function handlers.GROUP_ROSTER_UPDATE() Step() end
 
 function handlers.PLAYER_REGEN_ENABLED() Step() end
 
+-- The portal lands in front of the dungeon, so no instance is entered yet
+function handlers.UNIT_SPELLCAST_SUCCEEDED(_, _, spell)
+    if not state.current or issecretvalue(spell) or spell ~= Rules.PORTALS[state.current.mapID] then return end
+    Card.Close()
+end
+
 function handlers.PLAYER_ENTERING_WORLD()
     Step((select(8, GetInstanceInfo())))
 end
@@ -114,7 +120,13 @@ function JoinedGroup.Enable()
     if events then return end
     Card.Enable()
     events = CreateFrame("Frame")
-    for event in pairs(handlers) do events:RegisterEvent(event) end
+    for event in pairs(handlers) do
+        if event == "UNIT_SPELLCAST_SUCCEEDED" then
+            events:RegisterUnitEvent(event, "player")
+        else
+            events:RegisterEvent(event)
+        end
+    end
     events:SetScript("OnEvent", function(_, event, ...)
         if ns.IsOn(KEY) then handlers[event](...) end
     end)

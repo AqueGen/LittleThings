@@ -253,6 +253,7 @@ Switch on Battle res guard (Combat). It is off by default. Its page has an Ask b
 
 ## 17. New in LittleThings
 
+- [ ] The title row counts down from 30 and the window closes at zero; the count stands still under the mouse, and starts from 30 again after a loading screen.
 - [ ] With an existing account DB, `/run LittleThingsDB.battleResGuard = nil` then `/reload`: a couple of seconds after login the New in LittleThings panel shows in the middle of the screen with one Battle res guard row: title, description and an Enable box.
 - [ ] Tick Enable: the settings window's Battle res guard page shows the switch on and the menu entry is no longer grey, no reload prompt.
 - [ ] `/run LittleThingsDB.damageMeter = nil` then `/reload`: tick Enable on the Damage meter row - the reload prompt names Damage meter.
@@ -475,6 +476,8 @@ Switch on Group you joined (Group finder, Other tools). It is off by default.
 - [ ] Accept an invitation in combat: the card comes after the fight.
 - [ ] Enter combat with the card up: the button goes away, the card says "Portal available after combat"; after the fight the button is back. X in combat closes the card.
 - [ ] **Leave the group in combat and watch the first second after the fight: no portal button appears anywhere.**
+- [ ] The title row counts down from 30 and the card closes at zero with its button. With the mouse over the card or its button the count stands still. Opened with `/lt group`, the card has no count and stays.
+- [ ] Use the portal, from the card or from the spellbook: the card closes when the cast ends, before you enter the dungeon.
 - [ ] Enter the dungeon: the card closes. `/lt group` shows it again; after leaving the group it says "No group to show."
 - [ ] Join a raid, a delve and a PvP listing: nothing opens.
 - [ ] Move the panels: the card shows a sample, moves with its button when it is really open, keeps its place after `/reload`.

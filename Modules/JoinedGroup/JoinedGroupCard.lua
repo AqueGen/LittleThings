@@ -169,11 +169,11 @@ function Card.Enable()
     events:SetScript("OnEvent", OnEvent)
 end
 
--- Out of combat only
-function Card.Open(group)
+-- Out of combat only; seconds: how long the card stays, without a limit when nil
+function Card.Open(group, seconds)
     info = group
     portal = PaintInfo(false)
-    notice:Open()
+    notice:Open(seconds)
 end
 
 function Card.Close()
@@ -182,7 +182,8 @@ end
 
 function Card.Sample(parent)
     local frame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    local body, close = Panel.Skin(frame, NAME, WIDTH)
+    local body, close, countdown = Panel.Skin(frame, NAME, WIDTH)
+    countdown:SetText(Panel.CountdownText(Panel.STAY))
     close:EnableMouse(false)
     body:SetHeight(HEIGHT)
     frame:SetHeight(Panel.Height(HEIGHT))

@@ -12,7 +12,7 @@ local NAME = "Do not forget"
 local OPTIONS = { vault = true, crests = true, rolls = true, others = true }
 local SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 }
 local WIDTH, ICON, ROW_GAP = 344, 18, 8
-local LOGIN_WAIT, REFRESH_DELAY, STAY = 5, 0.3, 30
+local LOGIN_WAIT, REFRESH_DELAY, STAY = 5, 0.3, ns.NoticePanel.STAY
 local VAULT_ATLAS = "gficon-chest-evergreen-greatvault-collect"
 
 local notice, events, own
