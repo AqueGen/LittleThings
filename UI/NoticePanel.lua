@@ -9,6 +9,7 @@ ns.NoticePanel = NoticePanel
 
 local HEAD, PAD = 32, 12
 NoticePanel.HEAD, NoticePanel.PAD = HEAD, PAD
+NoticePanel.STAY = 30
 local START = { x = 0, y = -120 }
 
 -- Title, countdown, close button and body, shared by the panel on screen and its samples in the settings
@@ -36,6 +37,22 @@ function NoticePanel.CountdownText(seconds)
     return ("Closes in %d s"):format(math.ceil(seconds))
 end
 
+-- Runs in the frame's OnUpdate; waits under the mouse, and while waits() says so
+function NoticePanel.StartCountdown(frame, text, seconds, onEnd, waits)
+    local left = seconds
+    text:SetText(NoticePanel.CountdownText(left))
+    frame:SetScript("OnUpdate", function(_, elapsed)
+        if frame:IsMouseOver() or waits and waits() then return end
+        left = left - elapsed
+        if left <= 0 then onEnd() else text:SetText(NoticePanel.CountdownText(left)) end
+    end)
+end
+
+function NoticePanel.StopCountdown(frame, text)
+    text:SetText("")
+    frame:SetScript("OnUpdate", nil)
+end
+
 function NoticePanel.Height(bodyHeight)
     return HEAD + bodyHeight + PAD
 end
@@ -45,7 +62,7 @@ end
 -- optional: onPlace() after every placing, onClose() after every closing
 function NoticePanel.New(spec)
     ns.ApplyDefaults(spec.place(), START)
-    local notice, open, moving, left = {}, false, false, nil
+    local notice, open, moving = {}, false, false
     local frameName = "LittleThingsNotice_" .. spec.id
     local frame = CreateFrame("Frame", frameName, UIParent, "BackdropTemplate")
     frame:Hide()
@@ -70,24 +87,20 @@ function NoticePanel.New(spec)
         return open
     end
 
-    local function Tick(_, elapsed)
-        if moving or frame:IsMouseOver() then return end
-        left = left - elapsed
-        if left <= 0 then notice:Close() else countdown:SetText(NoticePanel.CountdownText(left)) end
-    end
-
     function notice:Open(seconds)
-        open, left = true, seconds
-        countdown:SetText(seconds and NoticePanel.CountdownText(seconds) or "")
-        frame:SetScript("OnUpdate", seconds and Tick or nil)
+        open = true
+        if seconds then
+            NoticePanel.StartCountdown(frame, countdown, seconds, function() notice:Close() end, function() return moving end)
+        else
+            NoticePanel.StopCountdown(frame, countdown)
+        end
         Place()
         frame:Show()
     end
 
     function notice:Close()
         open = false
-        countdown:SetText("")
-        frame:SetScript("OnUpdate", nil)
+        NoticePanel.StopCountdown(frame, countdown)
         frame:Hide()
         if spec.onClose then spec.onClose() end
     end

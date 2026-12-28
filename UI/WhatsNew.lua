@@ -11,7 +11,7 @@ local W, MAX_H, TITLE_H, FOOTER_H, PAD = 620, 520, 28, 38, 8
 local SCROLLBAR = 14 + PAD
 local DELAY = 2
 
-local frame, page
+local frame, page, countdown
 
 local function EnableSpec(row)
     return {
@@ -28,6 +28,11 @@ local function EnableSpec(row)
             ns.SetSwitch(row.key, value)
         end,
     }
+end
+
+-- Starts again after a loading screen, which can hide the window for a good part of its time
+local function StartCountdown()
+    ns.NoticePanel.StartCountdown(frame, countdown, ns.NoticePanel.STAY, function() frame:Hide() end)
 end
 
 local function Build(rows)
@@ -51,6 +56,9 @@ local function Build(rows)
     name:SetPoint("TOPLEFT", PAD, -PAD)
     name:SetTextColor(unpack(T.gold))
     name:SetText("New in LittleThings")
+    countdown = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    countdown:SetPoint("TOPRIGHT", -PAD, -PAD)
+    countdown:SetTextColor(unpack(T.muted))
 
     local scroll = LibStub("LibVelvet-1.0").ScrollFrame(frame)
     scroll:SetPoint("TOPLEFT", PAD, -TITLE_H)
@@ -89,12 +97,20 @@ local function Build(rows)
 
     frame:RegisterEvent("PLAYER_REGEN_DISABLED")
     frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-    frame:SetScript("OnEvent", function() C_Timer.After(0, function() page:Refresh() end) end)
+    frame:RegisterEvent("LOADING_SCREEN_DISABLED")
+    frame:SetScript("OnEvent", function(_, event)
+        if event == "LOADING_SCREEN_DISABLED" then
+            if frame:IsShown() then StartCountdown() end
+            return
+        end
+        C_Timer.After(0, function() page:Refresh() end)
+    end)
 end
 
 local function Show()
     Build(ns.newModules)
     frame:Show()
+    StartCountdown()
 end
 
 local function ShowOutOfCombat()

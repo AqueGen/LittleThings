@@ -140,6 +140,8 @@ The old saved variables are still declared in the TOC and adopted once at login 
 
 **The track and currency ids are a season table** in `Modules/Reminders/RemindersRules.lua`. Update it with each new season; an unknown track gives no line.
 
+**Every window that opens by itself closes by itself (2026-12-29).** The owner asked for it after the reminder: the group card and New in LittleThings have the same 30 seconds, count and pause under the mouse. New in LittleThings starts its count again after a loading screen. A window or question you opened yourself has no limit, and the battle res box goes away with the death window it belongs to.
+
 **`UI/NoticePanel.lua` is shared** by small panels that open by themselves. A panel registered with its switch key takes part in Move panels before it was ever shown. It is not in `UISpecialFrames`, so Esc does not close it: Blizzard hides every frame of that list on each loading screen and when a centre window such as the Great Vault opens (`UIParentPanelManager.lua:1172`), and the reminder would be gone before it was read.
 
 ## Group you joined (2026-12-26)
@@ -153,6 +155,8 @@ The old saved variables are still declared in the TOC and adopted once at login 
 **Leaving the old party does not close the card.** When a whole party moves to a new group, `GROUP_LEFT` for the old one can come after the join. Both events name the party, so a `GROUP_LEFT` for the party you came with is ignored.
 
 **An unreadable listing is read again.** `GetSearchResultInfo` is hidden while the game restricts chat data, which can be the case in the dungeon you have just finished. The invitation is kept and read on the next group or zone event.
+
+**The portal closes the card.** It lands in front of the dungeon, so the instance check alone left the card up until the player walked in. `UNIT_SPELLCAST_SUCCEEDED` for the player with the portal's spell closes it, from the card or from the spellbook. The spell id can be protected; then the card waits for its time limit.
 
 **The group's title is protected text.** It is shown and joined into the chat line, never compared, measured or cut. The card has fixed line heights for that reason, and a long title is cut by the font string itself.
 

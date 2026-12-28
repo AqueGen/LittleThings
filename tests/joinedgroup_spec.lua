@@ -72,6 +72,7 @@ describe("JoinedGroup", function()
       local f = tracker.CreateFrame(kind, name, parent, template)
       f.events, f.attributes = {}, {}
       function f:RegisterEvent(event) self.events[event] = true end
+      function f:RegisterUnitEvent(event, unit) self.events[event] = unit end
       function f:SetAttribute(key, value) self.attributes[key] = value end
       function f:GetAttribute(key) return self.attributes[key] end
       function f:SetCooldownFromDurationObject(duration) self.duration = duration end
@@ -278,6 +279,39 @@ describe("JoinedGroup", function()
     state.instance = 2813
     fire("PLAYER_ENTERING_WORLD")
     assert.is_false(shown())
+  end)
+
+  it("closes by itself with its button, but not when it was opened by hand", function()
+    local frame = state.panel.frame
+    join()
+    function frame:IsMouseOver() return false end
+    assert.is_true(has("Closes in 30 s"))
+    frame.scripts.OnUpdate(frame, 30)
+    drive()
+    assert.is_false(shown())
+    assert.is_false(castable())
+    module.Reopen()
+    assert.is_true(shown())
+    assert.is_nil(frame.scripts.OnUpdate)
+  end)
+
+  it("closes when you use the dungeon's portal, not after another spell", function()
+    join()
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 393256)
+    secret = { [1286809] = true }
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1286809)
+    assert.is_true(shown())
+    secret = {}
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1286809)
+    drive()
+    assert.is_false(shown())
+    assert.is_false(castable())
+    module.Reopen()
+    assert.is_true(shown())
+  end)
+
+  it("ignores spells while there is no group", function()
+    assert.has_no.errors(function() fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1286809) end)
   end)
 
   it("keeps the card when a finder group inside the instance ends", function()
